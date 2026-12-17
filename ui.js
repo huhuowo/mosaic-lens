@@ -14,7 +14,9 @@
     return c;
   };
   const numberKeys = ['count','size','advance','x','baseline','weight','pitch','ox','oy','fg','bg'];
-  const dataMode = () => ['mixed','numeric','ascii'].includes($('alphabet').value);
+  const hanMode = (kind=$('alphabet').value) => ['han','hans','hant'].includes(kind);
+  let lastAlphabet=$('alphabet').value;
+  const dataMode = () => hanMode() || ['mixed','numeric','ascii'].includes($('alphabet').value);
   const variable = () => dataMode() && !$('fixed').checked;
   const spaces = text => text.replaceAll(' ','␣');
   const params = () => ({ ...Object.fromEntries(numberKeys.map(k =>
@@ -46,6 +48,11 @@
     for (const id of ['scores','slots','letters','comparison']) $(id).replaceChildren();
     $('fill').disabled = true;
     $('sentences').replaceChildren();
+    $('fontErrors').replaceChildren();
+    $('variantList').replaceChildren();
+    $('variantResult').replaceChildren();
+    $('variants').hidden=true;
+    $('variants').open=false;
     $('rawLine').value = '';
     $('rawBox').hidden = true;
     $('brief').hidden = true;
@@ -204,10 +211,14 @@
     addFont(name,family,checked,typeof source!=='string');
   }
   function pickFonts(kind) {
-    const preferred = kind==='mixed' ? ['微软雅黑','苹方','思源黑体'] :
+    const sc=['微软雅黑','苹方','思源黑体','Noto 黑体'];
+    const tc=['微软正黑体','微软正黑体 UI','苹方繁体','思源黑体 TC','Noto 黑体 TC','新细明体','细明体'];
+    const preferred = kind==='mixed'||hanMode(kind) ? [...sc,...tc] :
       kind==='numeric' || kind==='ascii' ? ['Arial','Calibri','Segoe UI'] : [];
-    const choice = preferred.map(n=>fonts.find(f=>!f.imported&&f.name===n)).find(Boolean)||fonts[0];
-    fonts.forEach((f,i)=>{ if (!f.imported) f.input.checked=preferred.length?f===choice:i<2; });
+    const find=names=>names.map(name=>fonts.find(f=>!f.imported&&f.name===name)).find(Boolean);
+    const choice=find(preferred)||fonts[0];
+    const alternate=hanMode(kind)?find(tc):null;
+    fonts.forEach((f,i)=>{ if (!f.imported) f.input.checked=preferred.length?f===choice||f===alternate:i<2; });
     return choice;
   }
   $('import').onclick = () => $('fontFile').click();
@@ -259,7 +270,7 @@
     try {
       const {p,slots}=setup();
       const chars = MosaicLens.alphabet($('alphabet').value,$('extra').value);
-      const chosen=selected(), completed=[];
+      const chosen=selected(), completed=[], failures=[];
       $('rank').textContent='停止比对';
       $('progress').hidden=false;
       $('progress').value=0;
@@ -267,12 +278,19 @@
         const font=chosen[i];
         message('正在比对 ' + font.name + ' · ' + chars.length.toLocaleString('zh-CN') + ' 字');
         const progress=fraction=>{ if (job===controller) $('progress').value=(i+fraction)/chosen.length; };
-        const outcome=slots ? await MosaicLens.rank(font,p,slots,chars,progress,controller.signal)
-                            : await MosaicMixed.rank(font,p,sample,progress,controller.signal);
-        if(!slots&&!outcome.hypotheses.length) throw Error('未找到完整候选，请检查字符数、起点、格式和字体。');
-        if (job!==controller) return;
-        completed.push({font,...outcome});
+        try {
+          const outcome=slots ? await MosaicLens.rank(font,p,slots,chars,progress,controller.signal)
+                              : await MosaicMixed.rank(font,p,sample,progress,controller.signal);
+          if(!slots&&!outcome.hypotheses.length) throw Error('未找到完整候选，请检查字符数、起点、格式和字体。');
+          if (job!==controller) return;
+          completed.push({font,...outcome});
+        } catch(error) {
+          if(job!==controller) return;
+          failures.push(font.name+' · '+error.message);
+        }
       }
+      if(!completed.length) throw Error(failures.join(' / '));
+      $('fontErrors').replaceChildren(...failures.map(text=>node('p',text)));
       rows=completed.sort((a,b)=>a.rmse-b.rmse);
       $('fill').disabled=false;
       choose(0);
@@ -299,9 +317,70 @@
   }
   function selectText(field) { $(field).focus(); $(field).select(); }
   $('selectLine').onclick=()=>selectText('rawLine');
+  function verifyLine(font,p,slots,line) {
+    return slots ? MosaicLens.verify(font,p,slots,line) : MosaicMixed.verify(font,p,sample,line);
+  }
+
+  // Evaluate both strings against the same pixels. Leave the ranked hypotheses,
+  // the user's editable lines and their existing comparison untouched.
+  function compareVariant(text,position,alternative,button) {
+    const out=$('variantResult');
+    out.replaceChildren();
+    for(const b of $('variantList').querySelectorAll('button')) {
+      b.setAttribute('aria-pressed',String(b===button));
+    }
+    try {
+      const {p,slots}=setup(), font=current(), characters=[...text];
+      if(characters.length!==p.count || /[□�]/u.test(text)) {
+        out.append(node('p','还有未确定的字位，请先选出完整句再比较。'));return;
+      }
+      const before=characters[position-1];
+      characters[position-1]=alternative;
+      const changed=characters.join('');
+      out.append(node('strong',font.name+' · 第 '+position+' 位 · '+before+' → '+alternative));
+      const values=[];
+      for(const line of [text,changed]) {
+        const {rmse}=verifyLine(font,p,slots,line);
+        values.push(rmse);
+        const item=node('div',undefined,'variantScore');
+        item.append(node('code',spaces(line)),node('span','RMSE '+rmse.toFixed(4)));
+        out.append(item);
+      }
+      const diff=values[1]-values[0];
+      if(Math.abs(diff)<1e-9) {
+        out.append(node('p','两句同分。当前字体和色块无法区分这两种写法。'));
+      } else {
+        const gap=Math.abs(diff)<0.0001?Math.abs(diff).toExponential(2):Math.abs(diff).toFixed(4);
+        out.append(node('p','两句不同分，'+(diff>0?'原句':'替代句')+'更接近实测色块，误差相差 '+gap+'。'));
+      }
+    } catch(error) {out.append(node('p',error.message,'error'));}
+  }
   function displayLine(text) {
+    $('variantResult').replaceChildren();
     $('rawBox').hidden=!dataMode();
     $('rawLine').value=dataMode()?text:'';
+    const relations=MosaicLens.variants(text);
+    const box=$('variants');
+    if(box.hidden) box.open=hanMode();
+    box.hidden=!relations.length;
+    $('variantList').replaceChildren(...relations.map(({position,char,simplified,traditional})=>{
+      const item=node('span');
+      item.append(node('small','第 '+position+' 位'),node('b',char));
+      for(const [type,others] of [['简',simplified],['繁',traditional]]) {
+        if(!others) continue;
+        item.append(' · '+type);
+        for(const alternative of others) {
+          if(alternative===char) {item.append(node('small','也可保留原字'));continue;}
+          const b=node('button',alternative);
+          b.type='button';
+          b.setAttribute('aria-label','第 '+position+' 位，将 '+char+' 替换为 '+alternative);
+          b.setAttribute('aria-pressed','false');
+          b.onclick=()=>compareVariant(text,position,alternative,b);
+          item.append(b);
+        }
+      }
+      return item;
+    }));
   }
   function readerText(row) {
     if(row.hypotheses) {
@@ -384,6 +463,7 @@
         if (chars.length!==rows[selection].results.length) lines.unshift(bestLine());
         const first=[...lines[0]];
         first[i]=c.char;lines[0]=first.join('');
+        displayLine(lines[0]);
         $('lines').value=lines.join('\n');compare();
       };
       options.append(b);
@@ -413,7 +493,7 @@
       lines.forEach((line,i)=>{
         try {
           if([...line].length!==p.count) throw Error('每句需要 '+p.count+' 个字，空格也计入字数。');
-          results.push(slots?MosaicLens.verify(font,p,slots,line):MosaicMixed.verify(font,p,sample,line));
+          results.push(verifyLine(font,p,slots,line));
         } catch(error) { out.append(node('p','第 '+(i+1)+' 句 · '+error.message,'error')); }
       });
       results.sort((a,b)=>a.rmse-b.rmse);
@@ -436,10 +516,11 @@
     const objects = '一袋春风 一场大雪 一片海 半个夏天 半斤月光 一朵白云 三点钟的雨 一把彩虹 一杯秋天 两只老虎 一片星空 一封情书 一条银河 半夜的钟声'.split(' ');
     const digit=()=>pick('0123456789');
     function dataDemo(kind) {
-      const mixed=kind==='mixed';
+      const mixed=kind==='mixed', han=kind==='han';
       let text;
       do {
-        text=mixed ? pick(['订单','编号','批次','型号','单号','货号'])+' '+pick('ABCDEFGHKMNPRTWXY')+
+        text=han ? pick(['订单與訂單','发型與髮型','书号與書號','货号與貨號','编号與編號'])+' '+pick('ABCDHKMRTW')+digit()
+          : mixed ? pick(['订单','编号','批次','型号','单号','货号'])+' '+pick('ABCDEFGHKMNPRTWXY')+
           digit()+pick('-./')+pick('abcdefghkmnprstuvwxy')+digit()
           : pick('123456789')+','+digit()+digit()+digit()+'.'+digit()+digit();
       } while(text===previous);
@@ -462,7 +543,7 @@
         g.fillStyle='rgb('+v+','+v+','+v+')';g.fillRect(x,y,4,4);
       }
       useImage(c,true);
-      $('pageTitle').textContent=mixed?'混排盲测':'数字盲测';
+      $('pageTitle').textContent=han?'简繁混排盲测':mixed?'混排盲测':'数字盲测';
       $('introText').textContent='随机生成一行数据，按字体实际宽度排版。比对时只提供字符总数和画面参数。';
       $('selection').textContent=w+' × '+h+' px · 4 × 4 px 色块 · 字号 44 px · '+p.count+' 个字符';
       $('reveal').onclick=()=>{
@@ -487,7 +568,7 @@
       $('fixed').checked=false;
       $('pattern').value='';
       const kind=$('demoMode').value;
-      if(kind==='mixed'||kind==='numeric') {dataDemo(kind);return;}
+      if(kind==='mixed'||kind==='numeric'||kind==='han') {dataDemo(kind);return;}
       let text;
       const pool = $('demoMode').value === 'ten' ? MosaicLens.alphabet('common') : null;
       do {
@@ -535,8 +616,10 @@
     };
   })();
   function alphabetHint() {
-    const custom=$('alphabet').value==='custom';
+    lastAlphabet=$('alphabet').value;
+    const custom=lastAlphabet==='custom';
     $('layoutOptions').hidden=!dataMode();
+    $('hanHint').hidden=!hanMode();
     $('advance').disabled=variable();
     $('reviewTitle').textContent=variable()?'整句核对':'逐字核对';
     $('patternBox').hidden=!variable();
@@ -548,9 +631,11 @@
     if(event.target.id==='fontFile') return;
     if(event.target.id==='alphabet') {
       if(demo) $('lines').value='';
-      $('fixed').checked=false;
-      $('pattern').value='';
-      pickFonts($('alphabet').value);
+      if(!hanMode()||!hanMode(lastAlphabet)) {
+        $('fixed').checked=false;
+        $('pattern').value='';
+        pickFonts($('alphabet').value);
+      }
     }
     invalidate();alphabetHint();
     if(['pitch','ox','oy'].includes(event.target.id)) $('detected').textContent='手动网格';
@@ -595,6 +680,11 @@
       ['苹方','PingFang SC'],['宋体简','Songti SC'],['思源黑体','Noto Sans CJK SC'],
       ['思源宋体','Noto Serif CJK SC'],['等线','DengXian'],['仿宋','FangSong'],
       ['Noto 黑体','Noto Sans SC'],['Noto 宋体','Noto Serif SC'],['华文楷体','STKaiti'],['华文细黑','STXihei'],
+      ['微软正黑体','Microsoft JhengHei'],['微软正黑体 UI','Microsoft JhengHei UI'],
+      ['苹方繁体','PingFang TC'],['细明体','MingLiU'],['新细明体','PMingLiU'],
+      ['思源黑体 TC','Noto Sans CJK TC'],['思源宋体 TC','Noto Serif CJK TC'],
+      ['Noto 黑体 TC','Noto Sans TC'],['Noto 宋体 TC','Noto Serif TC'],
+      ['Source Han Sans TC','Source Han Sans TC'],['Source Han Serif TC','Source Han Serif TC'],
       ...['Arial','Calibri','Segoe UI','Times New Roman','Consolas','Courier New'].map(name=>[name,name])
     ]) {
       try { await loadFont(name,'local("'+local+'")',fonts.length<2); }

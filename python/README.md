@@ -1,6 +1,8 @@
 # 本地脚本
 
-**按字宽选工具**　数字、大小写、空格与汉字混排，先看 [mixed.py 与格式提示](MIXED.md)。下文的 `batch.py` 和 `mosaic_lens.py` 适用于等宽字位，取单点。可选 `--alphabet mixed`、`--alphabet ascii` 或 `--alphabet numeric`，用 `--extra` 补字符。加 `--alphabets` 运行 `selftest.py` 可验证这三套字表。
+**按字宽选工具**　数字、大小写、空格与汉字混排，先看 [mixed.py 与格式提示](MIXED.md)。下文的 `batch.py` 和 `mosaic_lens.py` 适用于等宽字位，取单点。可选 `--alphabet mixed`、`--alphabet ascii` 或 `--alphabet numeric`，用 `--extra` 补字符。简繁混排可用 `--alphabet han`、`hans` 或 `hant`。这三档都搜索 5,284 个字符，后两档调整同分时的优先顺序。给 `selftest.py` 加 `--alphabets` 可验证六套字表。
+
+**先看像素，再看对应关系**　等宽结果的 `variants` 列出各字位第一候选的简繁对应。`position` 从 1 开始计数，`simplified`、`traditional` 表示可能的对应字，空串表示该方向未收录其他写法。首选有并列时仍须核对 `positions`。底层表来自 Unicode 17.0.0 Unihan，随包附 [Unicode License V3](LICENSE-UNICODE.txt)。[多字体测试和混排示例](MIXED.md)
 
 用 Python 3.10+，在仓库根目录执行。仅 `scan.py` 需要 Node.js 18+。安装依赖后，所有计算都在本地完成。字体来自本机，以下示例使用 Windows 的微软雅黑和楷体，可换为本地中文字体。
 

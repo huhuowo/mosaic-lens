@@ -91,7 +91,7 @@ const { resolve } = require('node:path');
       assert.equal(await el('lines').inputValue(),'');
       assert.equal(await el('rawLine').inputValue(),'');
       assert.equal(await el('pattern').inputValue(),'');
-      for(const id of ['slots','scores','answer','comparison','letters','sentences'])
+      for(const id of ['slots','scores','answer','comparison','letters','sentences','variantList','variantResult','fontErrors'])
         assert.equal(await el(id).textContent(),'');
       assert.ok(!await el('reveal').isVisible());
       assert.ok(!await el('brief').isVisible());
@@ -183,6 +183,110 @@ const { resolve } = require('node:path');
     assert.ok(await el('pattern').isHidden());
     await el('rank').click();await ready();
     assert.equal(await page.locator('#slots button').count(),8);
+    await el('demoMode').selectOption('phrase');await assertFresh();
+    const reference=await page.evaluate(()=>({
+      sizes:['han','hans','hant'].map(k=>MosaicLens.alphabet(k).length),
+      variants:MosaicLens.variants('😀发型與髮型'),
+      fonts:[...document.querySelectorAll('#fonts label')].map(el=>el.textContent)
+    }));
+    assert.deepEqual(reference.sizes,[5284,5284,5284]);
+    const fa=reference.variants.find(x=>x.char==='发');
+    assert.equal(fa.position,2);
+    assert.ok(fa.traditional.includes('發')&&fa.traditional.includes('髮'));
+    await el('demoMode').selectOption('han');await assertFresh();
+    assert.equal(await el('alphabet').inputValue(),'han');
+    assert.equal(await el('pattern').inputValue(),'');
+    assert.ok(await el('advance').isDisabled());
+    await el('begin').click();await sentencesReady();
+    const rankedFonts=await page.locator('#scores button').allTextContents();
+    const initialRaw=await el('rawLine').inputValue();
+    const unchangedReport=await el('report').inputValue();
+    assert.ok(unchangedReport.includes(JSON.stringify(initialRaw)));
+    assert.equal(await el('lines').inputValue(),'');
+    assert.equal(await el('answer').textContent(),'');
+    assert.ok(await el('variants').isVisible());
+    assert.match(await el('variants').innerText(),/不代表像素命中/);
+    const mapped=await page.evaluate(()=>MosaicLens.variants(document.getElementById('rawLine').value));
+    assert.ok(mapped.length>0);
+    for(const label of await page.locator('#variantList button').evaluateAll(buttons=>buttons.map(b=>b.ariaLabel||b.getAttribute('aria-label')))) {
+      const match=label.match(/将 (.) 替换为 (.)$/u);
+      assert.ok(match && match[1]!==match[2]);
+    }
+    assert.deepEqual(await page.locator('#variantList b').allTextContents(),mapped.map(v=>v.char));
+    assert.equal(await el('rawLine').inputValue(),initialRaw);
+    await el('reveal').click();
+    const actualHan=await el('lines').inputValue();
+    assert.match(actualHan,/^.{2}與.{2} [A-Z][0-9]$/u);
+    assert.equal(await el('report').inputValue(),unchangedReport);
+    assert.equal(await el('rawLine').inputValue(),initialRaw);
+    console.log('Han blind sample:',{initialRaw,actualHan,rankedFonts});
+    if(reference.fonts.includes('微软正黑体')&&reference.fonts.includes('微软雅黑')){
+      assert.ok(rankedFonts.some(s=>s.includes('微软正黑体')));
+      assert.ok(rankedFonts.some(s=>s.includes('微软雅黑')));
+    }
+    const tryAlternative=page.getByRole('button',{name:'第 3 位，将 與 替换为 与',exact:true});
+    if(rankedFonts.length>1){
+      await tryAlternative.click();
+      assert.equal(await page.locator('#variantResult .variantScore').count(),2);
+      await page.locator('#scores button').nth(1).click();
+      assert.equal(await page.locator('#scores button').nth(1).getAttribute('aria-pressed'),'true');
+      assert.equal(await el('variantResult').textContent(),'');
+      assert.equal(await el('lines').inputValue(),actualHan);
+      assert.equal(await page.locator('#comparison canvas').count(),3);
+      await page.locator('#scores button').first().click();
+      assert.equal(await el('rawLine').inputValue(),initialRaw);
+    }
+    const other=actualHan.slice(0,2)+'与'+actualHan.slice(3);
+    await el('lines').fill(actualHan+'\n'+other);await el('compare').click();
+    assert.equal(await page.locator('#comparison canvas').count(),6);
+    assert.match(await el('lines').inputValue(),/與.*\n.*与/);
+    // The selected hypothesis deliberately differs from the first edited row.
+    const edited=other+'\n'+actualHan;
+    await el('lines').fill(edited);await el('compare').click();
+    const ranking=await el('sentences').innerText();
+    const comparison=await el('comparison').innerText();
+    await page.evaluate(()=>{window.firstPlot=document.querySelector('#comparison canvas');});
+    await tryAlternative.click();
+    const verdict=await el('variantResult').innerText();
+    const substitute=[...initialRaw];
+    substitute[2]='与';
+    assert.deepEqual(await page.locator('#variantResult code').allTextContents(),
+      [initialRaw,substitute.join('')].map(s=>s.replaceAll(' ','␣')));
+    assert.match(verdict,/第 3 位 · 與 → 与/);
+    assert.match(verdict,/两句(?:不)?同分/);
+    assert.equal((verdict.match(/RMSE [0-9]+[.][0-9]{4}/g)||[]).length,2);
+    assert.equal(await el('rawLine').inputValue(),initialRaw);
+    assert.equal(await el('lines').inputValue(),edited);
+    assert.equal(await el('sentences').innerText(),ranking);
+    assert.equal(await el('report').inputValue(),unchangedReport);
+    assert.equal(await el('comparison').innerText(),comparison);
+    assert.ok(await page.evaluate(()=>window.firstPlot===document.querySelector('#comparison canvas')));
+    console.log('Single-character comparison:',verdict);
+    await page.setViewportSize({width:320,height:800});
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),320);
+    assert.ok(await el('selectLine').evaluate(button=>{
+      const box=button.getBoundingClientRect();
+      return box.width>=button.scrollWidth && box.right<=document.getElementById('rawBox').getBoundingClientRect().right+1;
+    }));
+    await page.setViewportSize({width:1280,height:800});
+    await page.locator('#sentences button').nth(1).click();
+    assert.equal(await el('variantResult').textContent(),'');
+    const checkedFonts=()=>page.locator('#fonts label:has(input:checked)').allTextContents();
+    const initialFonts=await checkedFonts();
+    for(const kind of ['hans','hant']){
+      await el('alphabet').selectOption(kind);
+      assert.deepEqual(await checkedFonts(),initialFonts);
+      assert.ok(await el('advance').isDisabled());
+      await el('rank').click();await sentencesReady();
+      assert.equal(await el('lines').inputValue(),'');
+      assert.match(await el('hanHint').textContent(),/同分顺序/);
+      console.log(kind,await el('scores').innerText(),await el('rawLine').inputValue());
+      await el('fixed').check();
+      assert.ok(await el('advance').isEnabled());
+      await el('rank').click();await ready();
+      assert.equal(await page.locator('#slots button').count(),[...actualHan].length);
+      await el('fixed').uncheck();
+    }
     await el('demoMode').selectOption('phrase');await assertFresh();
     const png = await page.evaluate(()=>{
       const canvas=document.createElement('canvas');

@@ -10,18 +10,20 @@ from pathlib import Path
 import string
 import sys
 import time
+import unicodedata
 
 import freetype as ft
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-from alphabets import ALPHABETS, alphabet
+from alphabets import ALPHABETS, alphabet, variants
 
 
 def arguments():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     p.add_argument('image', type=Path, help='单行原尺寸裁图，保留完整文字，去掉邻行')
     p.add_argument('--font', required=True, type=Path, help='本地字体文件')
+    p.add_argument('--also-font', action='append', type=Path, default=[], help='同一布局下的其他字体，可重复')
     p.add_argument('--face-index', type=int, default=0, help='字体集合中的序号')
     p.add_argument('--size', type=int, required=True, help='字号，整数像素')
     p.add_argument('--x', type=int, required=True, help='第一个字符的排版起点')
@@ -50,8 +52,10 @@ def slots(pattern, count, chars):
         if count is None or not 1 <= count <= 256:
             raise ValueError('请给出 1–256 的 --count，或提供 --pattern')
         return [chars] * count, []
+    # Unicode names cover supplementary CJK extensions as well as the BMP.
+    han = ''.join(c for c in chars if unicodedata.name(c, '').startswith('CJK UNIFIED IDEOGRAPH-'))
     classes = {'#': string.digits, 'A': string.ascii_uppercase, 'a': string.ascii_lowercase,
-               '@': string.ascii_letters, '汉': ''.join(c for c in chars if '\u3400' <= c <= '\u9fff')}
+               '@': string.ascii_letters, '汉': han}
     available = set(chars)
     sets = {key: ''.join(c for c in value if c in available) for key, value in classes.items()}
     sets['?'] = chars
@@ -197,14 +201,17 @@ def search(a, font, allowed, region, observed, image_width):
 
     beam = [(0., '', a.x)]
     for pos, subset in enumerate(allowed):
+        # Stable loss-only ordering keeps the alphabet preference on exact ties.
         beam = nsmallest(a.beam, (
             (loss + added, text + c, next_x)
             for loss, text, x in beam
-            for added, c, next_x in expand(x, subset, int(minimum[pos+1]), pos+1 == len(allowed))))
+            for added, c, next_x in expand(x, subset, int(minimum[pos+1]), pos+1 == len(allowed))),
+            key=lambda state: state[0])
     return [text for _, text, _ in beam]
 
 
-def match(a):
+def prepare(a):
+    """Freeze the image samples and template once for the entire font comparison."""
     if not (1 <= a.size <= 256 and a.face_index >= 0 and 1 <= a.block <= 256):
         raise ValueError('字号、格距须在 1–256 之间，字体序号不能为负')
     if not (0 <= a.fg <= 255 and 0 <= a.bg <= 255 and a.fg != a.bg):
@@ -217,7 +224,16 @@ def match(a):
     allowed, literals = slots(a.pattern, a.count, chars)
     if any(len(s) != len(allowed) for s in a.compare):
         raise ValueError('--compare 句子须与搜索长度一致，空格和标点也计数')
-    face = ft.Face(str(a.font), index=a.face_index)
+    with Image.open(a.image) as image:
+        region, observed = grid(a, image)
+        image_size = image.size
+    return chars, allowed, literals, region, observed, image_size
+
+
+def fit_font(a, path, chars, allowed, literals, region, observed, image_size):
+    if not path.is_file():
+        raise ValueError('字体文件不存在或不可读')
+    face = ft.Face(str(path), index=a.face_index)
     missing = {c for c in chars if not face.get_char_index(ord(c))}
     required = set(''.join(a.compare) + ''.join(allowed[i-1] for i in literals))
     absent = [c for c in sorted(required) if not c.isprintable() or not face.get_char_index(ord(c))]
@@ -227,10 +243,7 @@ def match(a):
     if '' in usable.values():
         raise ValueError('字体缺少某个字位所需的全部字符')
     allowed = [usable[s] for s in allowed]
-    font = ImageFont.truetype(str(a.font), a.size, index=a.face_index, layout_engine=ImageFont.Layout.BASIC)
-    with Image.open(a.image) as image:
-        region, observed = grid(a, image)
-        image_size = image.size
+    font = ImageFont.truetype(str(path), a.size, index=a.face_index, layout_engine=ImageFont.Layout.BASIC)
     texts = search(a, font, allowed, region, observed, image_size[0])
 
     def rank(strings, evidence=False):
@@ -248,17 +261,64 @@ def match(a):
         gap = next((item['rmse']-best for item in ranked if item['text'][i] != c), None)
         positions.append({'position': i+1, 'literal': i+1 in literals, 'peers': peers,
                           'nearby': nearby, 'alternative_gap': gap})
-    result = {'font': a.font.name, 'alphabet': a.alphabet, 'candidates': len(chars) - len(missing),
-            'missing_count': len(missing), 'count': len(allowed), 'literal_positions': literals,
-            'positions': positions, 'block': a.block,
-            'mode': a.mode, 'samples': observed.size, 'region': region, 'low_contrast': bool(np.ptp(observed) < 8),
-            'beam': a.beam, 'reranked': len(ranked), 'top': ranked[:a.top],
-            'runner_up_gap': ranked[1]['rmse'] - best if len(ranked) > 1 else None,
-            'tied_best': tied, 'within_margin': close, 'margin': a.margin, 'sentences': rank(a.compare, a.evidence)}
+    result = {
+        'font': path.name, 'alphabet': a.alphabet, 'candidates': len(chars) - len(missing),
+        'missing_count': len(missing), 'missing_examples': sorted(missing)[:8],
+        'count': len(allowed), 'literal_positions': literals, 'positions': positions,
+        'variants': variants(ranked[0]['text']), 'block': a.block, 'mode': a.mode,
+        'samples': observed.size, 'region': region, 'low_contrast': bool(np.ptp(observed) < 8),
+        'beam': a.beam, 'reranked': len(ranked), 'top': ranked[:a.top],
+        'runner_up_gap': ranked[1]['rmse'] - best if len(ranked) > 1 else None,
+        'tied_best': tied, 'within_margin': close, 'margin': a.margin,
+        'sentences': rank(a.compare, a.evidence),
+    }
     if a.evidence:
         result['observed'] = observed.astype(np.uint8).tolist()
         result['top'][0] = score_sentence(a, font, image_size, region, observed, ranked[0]['text'], True)
     return result
+
+
+def match(a):
+    shared = prepare(a)
+    fonts, skipped = [], []
+    for path in dict.fromkeys([a.font, *a.also_font]):
+        begin = time.perf_counter()
+        try:
+            item = fit_font(a, path, *shared)
+        except (ValueError, OSError, OverflowError, ft.FT_Exception) as exc:
+            if not a.also_font:
+                raise
+            skipped.append({'font': path.name, 'error': str(exc).replace(str(path), path.name)})
+            continue
+        item['seconds'] = round(time.perf_counter()-begin, 4)
+        fonts.append(item)
+    if not fonts:
+        details = '，'.join(f"{row['font']}（{row['error']}）" for row in skipped)
+        raise ValueError('所有字体均无法评分。' + details)
+    if not a.also_font:
+        return fonts[0]
+    fonts.sort(key=lambda item: item['top'][0]['rmse'])
+    best = fonts[0]['top'][0]['rmse']
+    return {'fonts': fonts, 'skipped': skipped,
+            'font_gap': fonts[1]['top'][0]['rmse'] - best if len(fonts) > 1 else None,
+            'tied_fonts': sum(item['top'][0]['rmse'] <= best + 1e-9 for item in fonts)}
+
+
+def show_font(result):
+    print(f"{result['font']}  可用 {result['candidates']} 字，缺字 {result['missing_count']} 个。")
+    if result['missing_examples']:
+        print('已排除的缺字示例', ' '.join(f'U+{ord(c):04X}' for c in result['missing_examples']))
+    if result['low_contrast']:
+        print('采样几乎同色，无法可靠判读。')
+    print(f"复排 {result['reranked']} 句，最低误差并列 {result['tied_best']} 句，"
+          f"容差内 {result['within_margin']} 句。仅统计保留候选。")
+    for name, field in [('搜索', 'top'), ('比较', 'sentences')]:
+        for item in result[field]:
+            print(f"{name}  RMSE {item['rmse']:.5f}  {item['text']!r}")
+    if result['variants']:
+        print('首选的字形关系仅供核对，不能证明原文。')
+        for row in result['variants']:
+            print(f"第 {row['position']} 位 {row['char']}  简 {row['simplified'] or '—'}  繁 {row['traditional'] or '—'}")
 
 
 def main():
@@ -275,13 +335,16 @@ def main():
     if a.json:
         print(json.dumps(result, ensure_ascii=True, allow_nan=False))
         return
-    if result['low_contrast']:
-        print('采样几乎同色，无法可靠判读。')
-    print(f"复排 {result['reranked']} 句，最低误差并列 {result['tied_best']} 句，"
-          f"容差内 {result['within_margin']} 句。仅统计保留候选。")
-    for name, field in [('搜索', 'top'), ('比较', 'sentences')]:
-        for item in result[field]:
-            print(f"{name}  RMSE {item['rmse']:.5f}  {item['text']!r}")
+    if not a.also_font:
+        show_font(result)
+        return
+    gap = result['font_gap']
+    print(f"最低误差并列 {result['tied_fonts']} 款字体。"
+          + (f"前两款相差 {gap:.5f}。" if gap is not None else '仅一款字体可评分。'))
+    for item in result['fonts']:
+        show_font(item)
+    for item in result['skipped']:
+        print(f"跳过 {item['font']}，{item['error']}", file=sys.stderr)
 
 
 if __name__ == '__main__':

@@ -12,7 +12,7 @@ import freetype as ft
 import numpy as np
 from PIL import Image
 
-from alphabets import ALPHABETS, alphabet
+from alphabets import ALPHABETS, alphabet, variants
 from glyph_bank import bank, project, raster
 
 
@@ -20,7 +20,8 @@ def alphabet_arguments(parser, *, inline=False):
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--extended", action="store_true", help="基本区加扩展 A 区 U+3400–U+4DBF")
     group.add_argument("--alphabet", choices=ALPHABETS,
-                       help="等宽字位字表，可选中英混合、可打印 ASCII 或数字符号。默认 U+4E00–U+9FFF")
+                       help="默认 U+4E00–U+9FFF。han 含简繁汉字、英文、数字和标点，"
+                            "hans 和 hant 使用相同字表，仅在同分时分别优先简体和繁体")
     group.add_argument("--charset", type=Path, help="UTF-8 字表文件，忽略换行")
     if inline:
         group.add_argument("--chars", help="直接给出候选字符")
@@ -52,7 +53,8 @@ def arguments():
     alphabet_arguments(p, inline=True)
     p.add_argument("--compare", action="append", default=[], metavar="句子", help="比较整句，可重复")
     p.add_argument("--top", type=int, default=5, help="每字显示的前 N 个候选")
-    p.add_argument("--json", action="store_true", help="输出机器可读的 JSON")
+    p.add_argument("--json", action="store_true",
+                   help="输出 JSON。variants 仅列出各字位首个候选的简繁对应关系，不参与评分")
     p.add_argument("--also-font", type=Path, action="append", default=[], help="额外字体，可重复")
     p.add_argument("--cache", type=Path, help="本机字形缓存目录。自定义字表不写入缓存")
     p.add_argument("--evidence", action="store_true", help="在 JSON 中列出采样位置、实测和模拟值")
@@ -216,8 +218,12 @@ def match(a):
     for fit in fits:
         fit["rmse"] = math.sqrt(fit.pop("sse")/gray.size)
     fits.sort(key=lambda f:f["rmse"])
+    # Map the displayed candidates only after scoring. A mapping says nothing
+    # about which spelling or tied candidate was used in the source image.
+    first_choices = "".join(pos["top"][0]["char"] for pos in positions)
     result = {"margin": a.margin, "font": a.font.name, "cache": state, "candidates": len(usable),
               "missing_count": len(missing), "positions": positions, "sentences": fits,
+              "variants": variants(first_choices),
               "samples": gray.size, "best_grid_rmse": math.sqrt(best_loss/gray.size),
               "low_contrast": bool(np.ptp(gray)<8)}
     if not a.compact:
@@ -260,6 +266,12 @@ def main():
             items = "  ".join(f"{c['char']!r} {c['rmse']:.5f}" for c in pos["top"])
             print(f"容差内 {pos['within_margin']} 字", end="  ")
             print(f"第 {pos['position']} 字，{pos['samples']} 点，最优共 {pos['tied_best']} 字  {items}")
+        if result["variants"]:
+            print("以下仅列各字位首个候选的简繁对应关系，不参与评分，也不能排除同分字。")
+            for entry in result["variants"]:
+                pairs = [label + entry[key] for key, label in (("simplified", "简 "), ("traditional", "繁 "))
+                         if entry[key]]
+                print(f"第 {entry['position']} 字 {entry['char']}  {'  '.join(pairs)}")
         for phrase in result["sentences"]:
             print(f"整句 RMSE {phrase['rmse']:.5f}  {phrase['text']}")
 

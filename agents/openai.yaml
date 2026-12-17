@@ -1,4 +1,4 @@
 interface:
   display_name: "Mosaic Lens · 像素镜"
-  short_description: "在本机校准中文字体，逐格比对截图马赛克并报告无法区分的字"
+  short_description: "在本机比对简繁汉字、数字、大小写与标点，核对字体和同分候选"
   default_prompt: "用 $mosaic-lens 核对这张我有权处理的截图，列出候选原句和同分字。"

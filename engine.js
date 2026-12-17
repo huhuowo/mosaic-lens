@@ -2,10 +2,31 @@
 'use strict';
 (() => {
   const range = (start, count) => Array.from({length: count}, (_, i) => String.fromCodePoint(start+i));
+  if(typeof module!=='undefined' && typeof require==='function') require('./python/variants.js');
+  function variants(text) {
+    const {s2t,t2s}=globalThis.MosaicVariantData;
+    const results=[];
+    let position=0;
+    for(const char of text) {
+      ++position;
+      if(s2t[char] || t2s[char]) results.push({position,char,simplified:t2s[char]||'',traditional:s2t[char]||''});
+    }
+    return results;
+  }
+  function hanAlphabet(kind) {
+    const {s2t,t2s}=globalThis.MosaicVariantData;
+    const first=kind==='hant'?s2t:kind==='hans'?t2s:null;
+    const common=alphabet('common');
+    // Some mappings include the source (e.g. 后 → 后後). Prefer the
+    // distinct target on ties without changing the source data or the set.
+    const preferred=first?common.map(c=>first[c]?.replace(c,'')||c).join(''):'';
+    return preferred+common.map(c=>c+(s2t[c]||'')+(t2s[c]||'')).join('');
+  }
   function alphabet(kind, extra = '') {
     const printable = range(32,95);
-    if (['mixed','ascii','numeric'].includes(kind)) {
-      const base=kind==='mixed'?[...alphabet('common'),...printable,...'，。！？、；：‘’“”（）【】《》…—·￥％＋－／～']:
+    const han=['han','hans','hant'].includes(kind);
+    if (han || ['mixed','ascii','numeric'].includes(kind)) {
+      const base=han || kind==='mixed'?[...(han?hanAlphabet(kind):alphabet('common')),...printable,...'，。！？、；：‘’“”（）【】《》…—·￥％＋－／～']:
         kind==='numeric'?[...'0123456789 .,+-/:()%#=$<>*，。：￥％']:printable;
       const set=[...new Set([...base,...extra.replace(/[\r\n\t]/g,'')])];
       if(set.length>8192) throw Error('混排字表过大，请减少补充字符。');
@@ -185,7 +206,7 @@
       raster.batch(unique.slice(i,i+raster.capacity),visitor);
     return {line,sims,errors,rmse:Math.sqrt(sum/n)};
   }
-  const api={alphabet,geometry,summarize,rank,verify};
+  const api={alphabet,variants,geometry,summarize,rank,verify};
   globalThis.MosaicLens=api;
   if(typeof module!=='undefined') module.exports=api;
 })();

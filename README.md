@@ -4,7 +4,7 @@
 
 [**下载离线网页**](https://github.com/huhuowo/mosaic-lens/releases/latest/download/mosaic-lens.html)　·　[Codex 技能](#让-ai-使用)　·　[Python 命令行](python/README.md)　·　[English](README.en.md)
 
-**v0.2.0**　现在能在一行里同时搜索汉字、大小写字母、数字、标点和空格。[试试混排与数据](#混排与数据) · [每版更新](CHANGELOG.md)
+**v0.3.0**　支持简繁混排和多字体比对。点一下替代字，就能看「发」「發」「髮」哪一个更符合原图。[简繁实测](#简繁字和字体怎么区分) · [数字与符号](#混排与数据) · [每版更新](CHANGELOG.md)
 
 ## 这句话里，哪几个字能认出来？
 
@@ -32,6 +32,22 @@
 1. 右上角选 **随机短句**，或选 **随机十字** 去掉语义提示。
 2. 点 **开始比对**。先看能读出几个字，再点 **揭晓原文**，查看原字的排名与同分数。
 3. 点 **换一题** 继续。这两种中文题每次用 3,755 个常用字比对。上图是单独的 Python 实验。
+
+## 简繁字和字体怎么区分？
+
+右上角选 **简繁混排**，点 **开始比对**。试试读出类似 `订单與訂單 A7` 的一行，再按下面两步核对。
+
+1. **先换字体。** 在「本机字体」里多选几款，查看同一张图中哪款字体的误差更低。优先用同图清晰文字核对字体。浏览器可能自动补字，Python 会报告缺字。
+2. **再换一个字。** 展开「当前候选的简繁对应」，点一个替代字。比如把「與」换成「与」，网页会并排显示两句的灰度误差。原候选和手动比较句都保留。同分时，图片不足以区分这两句。
+
+| 检索字表 | 适合哪种情况 |
+| --- | --- |
+| 简繁混排 | 不确定字形，或同一句里有「发票」和「發票」。 |
+| 简体优先、繁体优先 | 已知主要书写习惯，想调整同分时的顺序。两种模式仍会搜索另一种写法。 |
+
+三档都包含 5,163 个汉字、95 个可打印 ASCII 字符和 26 个中文标点及符号。遇到生僻字，可在「补充字符」里加入。对应关系来自 [Unihan](https://www.unicode.org/reports/tr38/tr38-39.html#SCTC)。例如「发」对应「發、髮」，究竟是哪一个要回到图片和上下文判断。
+
+**实测中的一次并列**　用微软正黑体排出 `理髮發票 52`，第 5 位空格和竖线都能得零误差。三种字体的 9 张 Python 合成图里，75 个字位有 72 个没有并列分歧。[查看字体、参数和三组粗格反例](docs/scripts.md)
 
 ## 混排与数据
 
@@ -109,4 +125,4 @@ python -m pip install -r python/requirements.txt
 
 同类工具包括 [wechat-mosaic-cracker](https://github.com/PASSIONYOUNGZ/wechat-mosaic-cracker)、[pikachu](https://github.com/zhangtianle/pikachu) 和 [wechat-mosaic](https://github.com/enoughnow/wechat-mosaic)。像素镜独立实现，重点是保留同分候选，让人和 AI 都能核对推断。
 
-[MIT 许可证](LICENSE) · [版本与 SHA-256 校验值](https://github.com/huhuowo/mosaic-lens/releases/latest) · 不附带字体，字体使用与分发遵循各自授权。
+[代码 MIT 许可证](LICENSE) · [简繁数据许可](python/LICENSE-UNICODE.txt) · [版本与 SHA-256 校验值](https://github.com/huhuowo/mosaic-lens/releases/latest) · 不附带字体，字体使用与分发遵循各自授权。

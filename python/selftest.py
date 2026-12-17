@@ -13,7 +13,7 @@ import freetype as ft
 import numpy as np
 from PIL import Image
 
-from alphabets import ASCII, COMMON, MIXED, NUMERIC
+from alphabets import ASCII, COMMON, MIXED, NUMERIC, alphabet
 from mosaic_lens import arguments, match, open_face
 
 TEXT = "春风吹来"
@@ -95,6 +95,9 @@ def check_alphabets(a, folder, params):
     assert ASCII == "".join(chr(i) for i in range(32, 127))
     assert len(MIXED) == len(set(MIXED)) == 3876
     assert len(NUMERIC) == len(set(NUMERIC)) == 31
+    han = set(alphabet("han"))
+    assert len(han) == 5284 and han == set(alphabet("hans")) == set(alphabet("hant"))
+    assert set(MIXED + "髮後𰰡") <= han
     image = folder / "fixed.png"
     cache = folder / "cache"
     common = ["--cache", str(cache), "--ties", "--top", "5"]
@@ -113,7 +116,9 @@ def check_alphabets(a, folder, params):
         output = subprocess.check_output(batch + list(options), input=data)
         return json.loads(output)["fonts"][0]
 
-    for name, text in [("mixed", "中A0，"), ("ascii", " A0 "), ("numeric", " 07 ")]:
+    cases = [("mixed", "中A0，"), ("ascii", " A0 "), ("numeric", " 07 "),
+             ("han", "发髮後门"), ("hans", "发髮後门"), ("hant", "发髮後门")]
+    for name, text in cases:
         synthetic(a, text).save(image)
         options = ["--alphabet", name]
         first = json.loads(subprocess.check_output(single + options + ["--compare", text]))
@@ -124,7 +129,34 @@ def check_alphabets(a, folder, params):
         assert first == second
         assert first["sentences"][0]["text"] == text and first["sentences"][0]["rmse"] < 0.5
         assert all(ch in pos["peers"] for ch, pos in zip(text, first["positions"]))
+        if name in ("han", "hans", "hant"):
+            assert first["candidates"] + first["missing_count"] == len(han)
+            assert first["variants"] == [
+                {"position": 1, "char": "发", "simplified": "", "traditional": "發髮"},
+                {"position": 2, "char": "髮", "simplified": "发", "traditional": ""},
+                {"position": 3, "char": "後", "simplified": "后", "traditional": ""},
+                {"position": 4, "char": "门", "simplified": "", "traditional": "門"},
+            ]
+            # On a blank row all supported glyphs tie. Check both the complete
+            # group and the truncated display order after excluding missing glyphs.
+            blank_args = arguments().parse_args([str(image), *params[1:], *common, *options,
+                                                  "--row", "0", "--rows", "1"])
+            tied = match(blank_args)
+            missing = set(tied["missing"])
+            expected = "".join(c for c in alphabet(name) if c not in missing)
+            assert tied["low_contrast"] and tied["cache"] == "hit"
+            for pos in tied["positions"]:
+                assert pos["peers"] == expected
+                assert "".join(item["char"] for item in pos["top"]) == expected[:5]
+        elif name in ("ascii", "numeric"):
+            assert first["variants"] == []
 
+    # The mapping can contain a supplementary character even if this font lacks it.
+    synthetic(a, "蒙A髮0").save(image)
+    result = run_batch("蒙A髮0", "--alphabet", "han", "--extra=\U0010ffff")
+    assert result["missing_count"] >= 1 and result["candidates"] + result["missing_count"] == len(han) + 1
+    assert [item["position"] for item in result["variants"]] == [1, 3]
+    assert result["variants"][0]["simplified"] == "蒙𰰡"
     synthetic(a, " A0 ").save(image)
     custom = run_batch(" A0 ", "--alphabet", "numeric", "--extra=-AA ")
     assert custom["cache"] == "off" and custom["candidates"] + custom["missing_count"] == len(NUMERIC) + 1
@@ -135,8 +167,8 @@ def check_alphabets(a, folder, params):
     blank = run_batch("    ", "--charset", str(spaces))
     assert blank["cache"] == "off" and blank["low_contrast"]
     assert all(p["peers"] == " " and p["runner_up_gap"] is None for p in blank["positions"])
-    assert len(list(cache.glob("*.npz"))) == 3
-    print("通过。混合、ASCII、数字等宽字位，首尾空格、前导零、补充字符、空字形及两种命令行的缓存隔离。")
+    assert len(list(cache.glob("*.npz"))) == len(cases)
+    print("通过。简繁混排、简繁对应、扩展区字符、ASCII、数字、首尾空格、前导零、补充字符及缓存隔离。")
 
 
 def main():
@@ -145,7 +177,7 @@ def main():
     p.add_argument("--weight", type=float)
     p.add_argument("--face-index", type=int, default=0)
     p.add_argument("--save-demo", type=Path, help="额外保存合成 PNG 到新文件")
-    p.add_argument("--alphabets", action="store_true", help="另测三种等宽字表，需字体支持中英文、数字和标点")
+    p.add_argument("--alphabets", action="store_true", help="另测六种等宽字表，需字体支持简繁中文、英文、数字和标点")
     a = p.parse_args()
     demo = synthetic(a)
     with tempfile.TemporaryDirectory() as tmp:

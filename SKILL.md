@@ -1,6 +1,6 @@
 ---
 name: mosaic-lens
-description: Estimate candidate Chinese text, mixed case Latin letters, numbers, spaces and punctuation under square pixelation in authorized screenshots and compare proposed readings using local fonts, grid measurements and per-character evidence. 用于中文及数字标点混排截图方块马赛克的离线测量、候选反推、字体校准和同分核对。普通 OCR、模糊滤镜或纯色遮挡不适用。
+description: Estimate candidate Simplified and Traditional Chinese text, mixed case Latin letters, numbers, spaces and punctuation under square pixelation in authorized screenshots and compare proposed readings using local fonts, grid measurements and per-character evidence. 用于简繁中文及数字标点混排截图方块马赛克的离线测量、候选反推、字体校准和同分核对。普通 OCR、模糊滤镜或纯色遮挡不适用。
 license: MIT
 ---
 
@@ -11,6 +11,10 @@ license: MIT
 ## 先按字宽选择
 
 数字、大小写、标点、空格或变宽混排先用 [mixed.py](python/MIXED.md)。测格并校准后，按单行裁图的坐标运行 `python python/mixed.py LINE --font FONT --size S --x X --baseline Y --block B --mode mean --alphabet mixed --count N --json --evidence`。按实测换 `corner` 或 `center`。纯数据可选 `numeric` 或 `ascii`。保留首尾空格和前导零。先盲搜，再以 `--compare` 核对竞争句。只有外部已知格式才用 `--pattern`，单列 `literal_positions`。检查 `low_contrast`、缺字、位置分歧和整句误差，有限搜索可能漏解。
+
+## 简繁和字体分开核对
+
+混写或不确定时选 `--alphabet han`。`hans`、`hant` 在同一字表内调整同分顺序。另用 `--extra` 补生僻字。变宽脚本可重复加 `--also-font FONT2`。检查 `fonts`、`skipped`、`tied_fonts` 和缺字数。每个字体结果的 `variants` 只列首选字的可能对应，不能充当像素证据。遇到「发、發、髮」这类歧义，保留字形，控制其他字不变，用 `--compare` 复算。分别说明更像哪款字体、哪些字有替代读法。首选同分时不擅自统一成简体或繁体。
 
 ## 等宽文字从图到候选
 

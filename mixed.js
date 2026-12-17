@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 'use strict';
 (() => {
-  const rules={'#':/[0-9]/, A:/[A-Z]/, a:/[a-z]/, '@':/[a-zA-Z]/, '汉':/[\u3400-\u9fff]/};
+  const rules={'#':/[0-9]/, A:/[A-Z]/, a:/[a-z]/, '@':/[a-zA-Z]/, '汉':/[\u3400-\u4dbf\u4e00-\u9fff\u{20000}-\u{2ee5f}\u{30000}-\u{3347f}]/u};
   function parsePattern(text,count) {
     if(!text) return Array(count).fill('?');
     const pattern=[];let escape=false;

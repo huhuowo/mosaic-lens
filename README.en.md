@@ -4,7 +4,7 @@
 
 Mosaic Lens finds possible readings of **pixelated Chinese text in WeChat screenshots**. It renders characters in a local font, applies the same pixel grid, then checks which candidates explain the observed blocks. The interface is in Chinese.
 
-**v0.2.0** adds proportional text matching for mixed Chinese, case-sensitive Latin letters, digits, spaces and punctuation. [Changelog in Chinese](CHANGELOG.md)
+**v0.3.0** adds mixed Simplified and Traditional Chinese, single-character comparisons and multi-font ranking. [Changelog in Chinese](CHANGELOG.md)
 
 ## How much can you read?
 
@@ -34,6 +34,14 @@ This Python trial used a known font and layout. Across 300 additional random cha
 
 **给 AI 的候选文本** lists all ties and selected close alternatives for a text assistant. Review it before sharing. Even without the screenshot, the list can reveal sensitive text.
 
+## Simplified and Traditional Chinese
+
+Choose **简繁混排** to try a line such as `订单與訂單 A7`. Compare several local fonts on the same crop. Under **当前候选的简繁对应**, click an alternative character to score both lines with only one position changed. The original reading stays intact. A [Unihan](https://www.unicode.org/reports/tr38/tr38-39.html#SCTC) mapping such as 发 → 發 or 髮 tells you which alternatives to test. It cannot identify the source character by itself.
+
+The `han`, `hans` and `hant` alphabets all search 5,163 Han characters, 95 printable ASCII characters and 26 additional symbols. The last two change tie order in favor of Simplified or Traditional forms. Python reports missing glyphs. Browsers may silently use fallback fonts.
+
+In nine synthetic Python trials with three fonts and known layouts, all nine first readings matched the source. Three of the 75 positions also matched other symbols. [Cross-font tests and coarse-grid counterexamples](docs/scripts.md)
+
 ## Mixed lines and numbers
 
 Choose **中英混排** or **数字与符号** to try the new blind trials. For your own line, select the mixed, printable ASCII or numeric alphabet. Count every space, including leading and trailing spaces. The page marks spaces with `␣` and keeps a separate copyable string.
@@ -57,4 +65,4 @@ Use `scan.py` to estimate the grid, `calibrate.py` to fit a visible reference li
 
 Only analyze images you have permission to process. Solid redaction, blur, faces and video are outside the scope of this tool. Images are processed locally. Third-party AI clients may send attachments or tool output to their providers.
 
-[MIT license](LICENSE). No font files are included.
+Code is under [MIT](LICENSE). Unihan data ships under [Unicode License V3](python/LICENSE-UNICODE.txt). No font files are included.

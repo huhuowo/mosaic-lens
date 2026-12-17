@@ -123,6 +123,8 @@ summary{cursor:pointer;color:var(--green);font-size:13px;display:list-item;width
 #advance:disabled{background:#eff2ef;color:#70857c}
 #rawBox{margin-top:12px}
 #rawBox .actions{margin-top:4px}
+#rawLine{flex:1 1 0;min-width:0}
+#rawBox #selectLine{flex:0 0 auto;padding-inline:12px}
 #sentences:not(:empty){display:grid;gap:5px;margin:10px 0}
 #sentences button{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:5px;text-align:left;font-weight:500;padding:7px}
 #sentences code,#answer strong,#comparison strong{overflow-wrap:anywhere;white-space:pre-wrap}
@@ -130,3 +132,20 @@ summary{cursor:pointer;color:var(--green);font-size:13px;display:list-item;width
 #layoutOptions code{white-space:pre-wrap}
 #demoMode{max-width:110px}
 @media(max-width:400px){#demoMode{width:95px}.actions #open{padding-inline:2px}}
+
+#variants{margin-top:12px;padding:9px 12px;border:1px solid var(--line);border-radius:9px}
+#variants summary{max-width:100%;font-weight:550}
+#variants p,#variantList{margin-top:7px}
+#variantList span{padding:5px 10px;background:var(--paper);border-radius:6px;overflow-wrap:anywhere;max-width:100%}
+#variantList b{font-size:17px;margin-left:6px}
+#variantList small{display:inline;margin-right:2px}
+#fontErrors p{color:var(--error);overflow-wrap:anywhere;margin-top:6px}
+#hanHint{margin:0 0 8px}
+#scores button{word-break:break-word}
+@media(max-width:400px){#variantList span{font-size:13px;padding-inline:7px}}
+
+#variantList button{min-width:34px;min-height:34px;margin:2px 0 2px 5px;padding:2px 6px;font-size:17px;color:var(--green)}
+#variantResult:not(:empty){margin-top:10px;border-top:1px solid var(--line);padding-top:10px;overflow-wrap:anywhere}
+.variantScore{display:flex;flex-wrap:wrap;gap:3px 10px;justify-content:space-between;align-items:baseline;margin-top:7px}
+.variantScore code{font-size:15px;white-space:pre-wrap;min-width:0}
+.variantScore span{font-size:12px;font-variant-numeric:tabular-nums;color:var(--sub)}

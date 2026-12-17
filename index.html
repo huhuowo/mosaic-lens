@@ -20,6 +20,7 @@
         <option value="phrase">随机短句</option>
         <option value="ten">随机十字</option>
         <option value="mixed">中英混排</option>
+        <option value="han">简繁混排</option>
         <option value="numeric">数字与符号</option>
       </select>
       <button id="demo">换一题</button>
@@ -53,12 +54,19 @@
         <div class="head"><h3><i>03</i> <span id="reviewTitle">逐字核对</span></h3><span class="muted">灰度误差越小越接近</span></div>
         <p id="status" role="status" aria-live="polite">加载示例中…</p>
         <div id="scores" class="flow"></div>
+        <div id="fontErrors" role="status"></div>
         <div id="slots" class="flow"></div>
         <div id="sentences"></div>
         <div id="rawBox" hidden>
           <label for="rawLine">当前候选 · 保留原始空格</label>
           <div class="actions"><input id="rawLine" readonly autocomplete="off" spellcheck="false"><button id="selectLine">全选</button></div>
         </div>
+        <details id="variants" hidden>
+          <summary>当前候选的简繁对应</summary>
+          <p>字表对应不代表像素命中。点替代字，仅复算这一处变化。当前候选和手工比较内容保持不变。</p>
+          <div id="variantList" class="flow"></div>
+          <div id="variantResult" role="status" aria-live="polite"></div>
+        </details>
         <button id="reveal" hidden>揭晓原文</button>
         <div id="answer" aria-live="polite"></div>
         <div id="letters"></div>
@@ -102,6 +110,9 @@
             <select id="alphabet">
               <option value="common">常用汉字 · 3,755</option>
               <option value="mixed">混排 · 汉字、字母与符号</option>
+              <option value="han">简繁混排</option>
+              <option value="hans">简体优先</option>
+              <option value="hant">繁体优先</option>
               <option value="numeric">数字与符号</option>
               <option value="ascii">字母数字与标点 · 95</option>
               <option value="basic">基本汉字 · 20,992</option>
@@ -112,6 +123,7 @@
           <div id="layoutOptions" hidden>
             <label><input type="checkbox" id="fixed"> 使用等宽字距</label>
             <p id="layoutHint"></p>
+            <p id="hanHint" hidden>三种简繁字表都有 5,284 个字符，含英文、数字与标点。优先选项只调整同分顺序，允许混写。</p>
             <div id="patternBox">
               <label for="pattern">格式提示（可选）</label>
               <input id="pattern" autocomplete="off" spellcheck="false" placeholder="留空自由识别">
@@ -125,7 +137,7 @@
           <div class="head split"><strong>本机字体</strong><button class="link" id="import">＋ 添加字体</button></div>
           <input type="file" id="fontFile" accept=".ttf,.otf,.woff,.woff2" multiple hidden>
           <div id="fonts" class="flow"></div>
-          <p>可多选。浏览器可能用其他字形补缺，准确检查缺字请用 Python 版。</p>
+          <p>可多选，按各字体的误差排序。浏览器可能用其他字形补缺，准确检查缺字请用 Python 版。</p>
 
           <label id="extraLabel" for="extra" class="muted">补充字符（可选）</label>
           <input id="extra" type="text" autocomplete="off" spellcheck="false" maxlength="64000" placeholder="例如数字、标点或生僻字">
@@ -139,6 +151,7 @@
   <footer>图片与字体仅在本页内存中使用。请只核对你有权处理的材料。相同色块可来自不同文字，请结合原始证据判断。</footer>
 </main>
 <script src="grid.js"></script>
+<script src="python/variants.js"></script>
 <script src="engine.js"></script>
 <script src="mixed.js"></script>
 <script src="ui.js"></script>

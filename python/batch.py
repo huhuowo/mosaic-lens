@@ -30,7 +30,8 @@ def line_args(params):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     epilog="每种字体的 variants 仅列出各字位首个候选的简繁对应关系，不参与评分。")
     parser.add_argument("image", type=Path)
     parser.add_argument("layout", help="JSON 路径，- 代表标准输入")
     parser.add_argument("--font", action="append", type=Path, required=True)

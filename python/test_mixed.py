@@ -66,6 +66,7 @@ def main():
     choices, known = slots(r'\A\a\#\汉\@\?\\ @?', 10, ASCII)
     assert known == list(range(1, 9)) and ''.join(choices[:8]) == 'Aa#汉@?\\ '
     assert len(choices[8]) == 52 and choices[9] == ASCII
+    assert slots('汉', 1, 'A一㐀𠀀!') == (['一㐀𠀀'], [])
     for bad in ['?', '汉汉', '\\']:
         try:
             slots(bad, 2, ASCII)
@@ -114,11 +115,29 @@ def main():
         right, wrong = checked['sentences']
         assert right['rmse'] == 0 < wrong['rmse']
         assert checked['observed'] == right['predicted'] == checked['top'][0]['predicted']
+        assert blind['variants'] == []
+        missing = path.with_name('missing.ttf')
+        multi = invoke([*search, '--also-font', missing, '--also-font', a.font])
+        assert len(multi['fonts']) == 1 and multi['fonts'][0]['top'] == blind['top']
+        assert multi['font_gap'] is None and multi['tied_fonts'] == 1
+        assert multi['skipped'][0]['font'] == missing.name and multi['skipped'][0]['error']
+        invalid = [sys.executable, '-B', Path(__file__).with_name('mixed.py'), *search,
+                   '--font', missing, '--also-font', path]
+        failed = subprocess.run(list(map(str, invalid)), capture_output=True)
+        assert failed.returncode != 0 and not failed.stdout and b'missing.ttf' in failed.stderr
 
         args = fixture(path, a.font, ' ', 'corner', 16, size=10)
         tie = invoke([*args, '--count', 1, '--alphabet', 'ascii', '--top', 1])
         assert tie['low_contrast'] and tie['tied_best'] > 1 and tie['runner_up_gap'] == 0
         assert len(tie['positions'][0]['peers']) == tie['tied_best']
+        # A blank line is deliberately uninformative. Swapping alphabet order
+        # must change only tie order, without removing the other reading.
+        args = fixture(path, a.font, '发', 'corner', 16, size=10)
+        for order in ('發发', '发發'):
+            tied = invoke([*args, '--pattern', '汉', '--alphabet', 'ascii', '--extra', order])
+            assert tied['low_contrast'] and tied['tied_best'] == 2
+            assert tied['positions'][0]['peers'] == order
+            assert tied['variants'][0]['char'] == order[0]
         print('Comparison isolation, leading/trailing spaces and insufficient evidence: OK')
         for face in a.sweep_font:
             sweep_ascii(path, face)

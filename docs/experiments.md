@@ -74,7 +74,11 @@ foreach ($font in 'msyh.ttc', 'simkai.ttf', 'Deng.ttf') {
 
 ```sh
 node build.mjs
-node --test tests/grid.test.cjs tests/engine.test.cjs tests/mixed.test.cjs
+node --test tests/grid.test.cjs tests/engine.test.cjs tests/mixed.test.cjs tests/variants.test.cjs
 ```
 
-单文件输出到 `dist/mosaic-lens.html`。可选的 `node tests/browser.cjs` 使用本机 Edge 和 `playwright-core` 核对离线盲测、图片导入和网络请求。`node tests/mixed-browser.cjs` 用 Windows Edge、微软雅黑、Arial 和 Consolas 直接绘制整行，再独立打码。Python 自测与字体校准见[脚本说明](../python/README.md)。
+单文件输出到 `dist/mosaic-lens.html`。可选的 `node tests/browser.cjs` 使用本机 Edge 和 `playwright-core` 核对离线盲测、图片导入和网络请求。`node tests/mixed-browser.cjs` 用 Windows Edge、微软雅黑、Arial 和 Consolas 直接绘制整行，再独立打码。追加 `--scripts` 复测[简繁混排和字体](scripts.md)。Python 自测与字体校准见[脚本说明](../python/README.md)。
+
+## 发布新版
+
+先在 [CHANGELOG.md](../CHANGELOG.md) 顶部按已有格式写清版本、日期、改动、测试和限制，再将中英文首页的当前版本与摘要同步。用 `node tools/release.mjs v0.3.0 --check` 核对版本，发布下一版时换成相应版本号。检查通过后运行上面的测试，复核要公开的文件并提交。工作区干净时去掉 `--check`，即可在 `dist/` 生成单文件网页、技能包、SHA-256 校验文件和本版说明。此命令只在本机打包。
