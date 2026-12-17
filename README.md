@@ -1,8 +1,22 @@
-# Mosaic Lens · 像素镜
+# 像素镜 Mosaic Lens · 微信截图马赛克文字还原工具
 
-**马赛克里还能认出几个字？** 用本机字体重画中文，按测得的方格重新取样，逐字列出误差、同分候选和整句差异。可作为 Codex 技能使用，也能在浏览器里离线运行。
+**微信聊天截图打了马赛克，还能看出原来写了什么吗？** 像素镜用你电脑上的字体重画汉字，按截图里的方格重新打码，找出最接近原图的字。遇到多个字完全吻合时，它会把这些候选一起列出来，供你或 AI 比较。
+
+**Mosaic Lens** is an offline tool for recovering candidate Chinese text from pixelated WeChat screenshots. Compare local fonts, inspect tied matches, and verify a proposed sentence against the original mosaic. Available as a single HTML file, a Python CLI and a Codex skill.
 
 [下载离线网页](https://github.com/huhuowo/mosaic-lens/releases/latest/download/mosaic-lens.html) · [下载 Codex 技能](https://github.com/huhuowo/mosaic-lens/releases/latest/download/mosaic-lens-skill.zip) · [Python 用法](python/README.md) · [版本与校验值](https://github.com/huhuowo/mosaic-lens/releases/latest)
+
+## 截图怎么解马赛克？
+
+1. 打开[离线网页](https://github.com/huhuowo/mosaic-lens/releases/latest/download/mosaic-lens.html)，点「导入图片」，拖选一行打码的中文。先用同一张图上清晰可见的字估计字体和字号。
+2. 核对字数、字距和方格大小，点「开始比对」。点开每个字位看候选。想让 AI 帮忙读句子，可以展开「给 AI 的候选文本」。
+3. 把两种可能的原文填进「比较候选句」，每行一句。工具会把每句重新打码，标出和截图不一样的格子。
+
+### 去马赛克能还原完整原文吗？
+
+看这次合成盲测里的「爷爷」。两个字用同一款字体和字号，落在方格里的位置却不同。第一个「爷」留下 6 个采样点，在 27,584 个汉字中独占第一。第二个只留下 4 个点，**有 581 个字并列第一**，其中也包括「爷」。
+
+这就是为什么中文马赛克还原需要保留备选。即使读起来通顺，原图也可能同时支持好几种读法。像素镜适用于方块像素化的文字，无法从纯色涂抹中找回已经丢掉的笔画，也不处理人脸或视频。具体数据见[粗格实验](#粗格实验)。
 
 ## 先试一题
 
