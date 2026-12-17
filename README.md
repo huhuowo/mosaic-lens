@@ -1,94 +1,96 @@
-# 像素镜 Mosaic Lens · 微信截图马赛克文字还原工具
+# 像素镜 · Mosaic Lens
 
-**微信聊天截图打了马赛克，还能看出原来写了什么吗？** 像素镜用你电脑上的字体重画汉字，按截图里的方格重新打码，找出最接近原图的字。遇到多个字完全吻合时，它会把这些候选一起列出来，供你或 AI 比较。
+像素镜是一款可离线使用的**微信截图马赛克文字还原工具**。它用本机字体重画汉字，按原图的方格重新打码，找出最接近的候选字。你可以自己比对整句话，也可以让 AI 帮忙。
 
-**Mosaic Lens** is an offline tool for recovering candidate Chinese text from pixelated WeChat screenshots. Compare local fonts, inspect tied matches, and verify a proposed sentence against the original mosaic. Available as a single HTML file, a Python CLI and a Codex skill.
+[**下载离线网页**](https://github.com/huhuowo/mosaic-lens/releases/latest/download/mosaic-lens.html)　·　[Codex 技能](#让-ai-使用)　·　[Python 命令行](python/README.md)　·　[English](README.en.md)
 
-[下载离线网页](https://github.com/huhuowo/mosaic-lens/releases/latest/download/mosaic-lens.html) · [下载 Codex 技能](https://github.com/huhuowo/mosaic-lens/releases/latest/download/mosaic-lens-skill.zip) · [Python 用法](python/README.md) · [版本与校验值](https://github.com/huhuowo/mosaic-lens/releases/latest)
+## 这句话里，哪几个字能认出来？
 
-## 截图怎么解马赛克？
+下面是一道合成盲测。每列对应一个字，最上面是它留下的 4 或 6 个灰度值。每个位置都试过 27,584 个汉字。如果有多个字并列第一，就留一个 **□**。
 
-1. 打开[离线网页](https://github.com/huhuowo/mosaic-lens/releases/latest/download/mosaic-lens.html)，点「导入图片」，拖选一行打码的中文。先用同一张图上清晰可见的字估计字体和字号。
-2. 核对字数、字距和方格大小，点「开始比对」。点开每个字位看候选。想让 AI 帮忙读句子，可以展开「给 AI 的候选文本」。
-3. 把两种可能的原文填进「比较候选句」，每行一句。工具会把每句重新打码，标出和截图不一样的格子。
+[![合成短句的逐字比对。第 1、5、6 位各有一个首选，分别是爷、㬼、藏。其余位置有 4 到 607 个字同分。](docs/samples.svg)](docs/experiments.md)
 
-### 去马赛克能还原完整原文吗？
+<details>
+<summary><strong>揭晓原文，看看为什么连唯一的首选也会错</strong></summary>
 
-看这次合成盲测里的「爷爷」。两个字用同一款字体和字号，落在方格里的位置却不同。第一个「爷」留下 6 个采样点，在 27,584 个汉字中独占第一。第二个只留下 4 个点，**有 581 个字并列第一**，其中也包括「爷」。
+原文是 **爷爷把流星藏进了衣柜**。
 
-这就是为什么中文马赛克还原需要保留备选。即使读起来通顺，原图也可能同时支持好几种读法。像素镜适用于方块像素化的文字，无法从纯色涂抹中找回已经丢掉的笔画，也不处理人脸或视频。具体数据见[粗格实验](#粗格实验)。
+- **同一个字，结果不同。** 第一个「爷」有 6 个采样点，独占第一。第二个「爷」刚好落在网格的另一个位置，只剩 4 个点，和另外 580 个字并列。
+- **第五个字认错了。** 生僻字「㬼」排第一，「星」排第二，两者的灰度误差只差约 0.021。读到「流星」时，语境帮了忙。
+- **把「流星」换成「水星」或「行星」呢？** 我们把这三句话分别打码。50 个位置的模拟灰度逐个相同。只凭这张图，选不出是哪一句。
+
+[看逐字数据和复现实验](docs/experiments.md)
+
+</details>
 
 ## 先试一题
 
-下载 HTML 后用浏览器打开。右上角可选「随机短句」或「随机十字」。后者从 3,755 个常用字中独立抽十次，没有句意提示。每个字约 48 像素高，每个 19 × 19 的色块只保留中心一个像素。先点「开始比对」，再点「揭晓原文」。评分时用整张常用字表，答案只用于出题和揭晓。
+下载 [mosaic-lens.html](https://github.com/huhuowo/mosaic-lens/releases/latest/download/mosaic-lens.html)，保存后用浏览器打开。无需安装 Python、注册账号或填写 API 密钥。
 
-- **□** 表示有多个字同为最低误差。点字位可看部分候选。揭晓后能看原字的排名和同分数。
-- **导入图片** 后拖选一行文字。测完网格还需要核对字数、字距、基线、前背景色和取色方式。可选左上、中心、均值，支持多字体比较和本机字体文件。
-- **比较候选句** 会把每句重新打码，标红模拟结果与实测不一致的格子。低误差说明能解释这组色块，同一组色块可能有多种解释。
+1. 右上角选 **随机短句**，或选 **随机十字** 去掉语义提示。
+2. 点 **开始比对**。先看能读出几个字，再点 **揭晓原文**，查看原字的排名与同分数。
+3. 点 **换一题** 继续。网页每次出新题，用 3,755 个常用字比对。上图是单独的 Python 实验。
 
-## 给不能运行脚本的 AI
+## 微信截图怎么解马赛克？
 
-比对后展开「给 AI 的候选文本」，全选并复制。文本含每个字位的所有并列首选，以及前 24 名中最多 8 个误差相差不超过一个灰度级的备选。没有原图、文件名、手填句子或揭晓答案。候选字本身仍可能暴露信息，请先检查。把 AI 提出的两种读法放回网页比较，看看哪些差别能从图里验证。
+| 在网页里做什么 | 怎么判断参数是否合适 |
+| --- | --- |
+| **导入图片**，拖选一行打码的中文 | 尽量用原图，避开头像、气泡边缘和相邻行。只分析你有权处理的图片。 |
+| **调整参数**，在放大图上对齐网格 | 绿线对准色块边缘，黄线对准字位。对照同图清晰文字估计字体、字号和字距。自动测格后仍需要核对。 |
+| **开始比对**，点开拿不准的字 | 可切换本机字体。网页显示前 24 个候选，完整并列首选见「给 AI 的候选文本」。 |
+| **比较候选句**，每行填一种读法 | 每句字数须与选区一致。差异图越红，模拟值与原图相差越大。两句同分时，保留两种可能。 |
+
+> [!TIP]
+> **结果几乎全是 □？** 先检查最右边的网格有没有偏，再核对字数、字号和取色方式。网页支持左上、中心和均值。只有几个字仍然同分时，可能是这些格子确实分不出它们。
+
+图片与字体在本机计算。适合单行、等宽的方块像素化文字。中英文混排建议分段处理。纯色涂抹、模糊滤镜、人脸和视频不在支持范围内。
 
 ## 让 AI 使用
 
-解压技能包，把其中的 `mosaic-lens` 文件夹放入 `~/.codex/skills/` 或自定义的 `$CODEX_HOME/skills/`。确保目录下直接有 [SKILL.md](SKILL.md)。在技能目录中用 Python 3.10+ 安装 [依赖](python/requirements.txt)。自动测网格还需要 Node.js 18+。Windows 示例为技能单独建一个环境。
+**普通聊天助手**　比对后展开「给 AI 的候选文本」，全选复制。它包含各字位的并列首选和接近的备选。候选本身也可能透露原文，分享前请检查。让 AI 给出两种读法，再放回网页复算。
+
+**Codex**　[下载技能包](https://github.com/huhuowo/mosaic-lens/releases/latest/download/mosaic-lens-skill.zip)，将里面的 `mosaic-lens` 文件夹解压到 `~/.codex/skills/`。如果自定义了 `CODEX_HOME`，就用该目录下的 `skills/`。装好依赖后，在新会话里试试这句话。
+
+> 用 $mosaic-lens 核对这张截图。先用同图清晰文字校准字体，再逐行给候选。请标出哪些字靠语境猜出来，不能判断的地方用 □。把有争议的两种读法都重新打码比较。
+
+<details>
+<summary><strong>安装依赖与自测</strong>　Windows / macOS / Linux</summary>
+
+需要 Python 3.10+ 和本机中文字体。仅自动测网格的 `scan.py` 需要 Node.js 18+。下列命令在解压技能包后执行。
+
+**Windows · PowerShell**
 
 ```powershell
-python -m venv "$env:LOCALAPPDATA/MosaicLens/venv"
-& "$env:LOCALAPPDATA/MosaicLens/venv/Scripts/python.exe" -m pip install -r python/requirements.txt
+$root = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { "$HOME/.codex" }
+Set-Location "$root/skills/mosaic-lens"
+$venv = "$env:LOCALAPPDATA/MosaicLens/venv"
+python -m venv $venv
+$py = "$venv/Scripts/python.exe"
+& $py -m pip install -r python/requirements.txt
+& $py python/selftest.py --font C:/Windows/Fonts/msyh.ttc
 ```
 
-在新会话里可以这样说。
+**macOS / Linux**
 
-> 用 $mosaic-lens 核对我有权处理的这张截图。从清晰的同字号文字校准字体，逐行给候选。分开写哪些字是像素选出的、哪些靠语境推测，用 □ 标出还不能判断的位置。把有争议的两种读法都重新打码比较。
+```sh
+cd "${CODEX_HOME:-$HOME/.codex}/skills/mosaic-lens"
+python3 -m venv "$HOME/.venvs/mosaic-lens"
+. "$HOME/.venvs/mosaic-lens/bin/activate"
+python -m pip install -r python/requirements.txt
+```
 
-也可以直接让其他工具调用 [命令行](python/README.md)。`scan.py` 测量网格，`calibrate.py` 对照已知明文，`batch.py` 按布局逐行输出 JSON。支持多字体、字体集合、可变字重、缺字排除、缩放前坐标以及本机字形缓存。Python 版目前按单点取样，区域均值可用网页。
+在 macOS / Linux 上，把 `python python/selftest.py --font FONT` 中的 `FONT` 换成本机中文字体文件的路径。让助手使用刚创建的虚拟环境。安装正确时，自测会输出两句误差和通过提示。
 
-## 「编码」是什么
-
-同一个字换字体、字号或方格起点，留下的灰度就会变。像素镜缓存的是指定字体和字号的字形，再按每个字位的实际网格算出一串预测灰度。把这些灰度与截图对齐，就能比较假设。缓存可在不同图片间复用。
-
-Python 默认检查 20,992 个基本汉字码位。加 `--extended` 可扩到 27,584 个，缺字自动跳过。也可给 `--charset` 自定义字表。网页支持常用、基本、扩展和自定义字表，浏览器可能用其他字体补缺。需要确认真实覆盖率时用 Python。
+</details>
 
 ## 粗格实验
 
-固定样本含一行合成短句和一行随机字串。已知微软雅黑、48 像素字号和位置，格距 20，取左上角，JPEG 质量 78。每字仅用 4 或 6 个采样点，在 27,584 个字中搜索。首次测试在核对答案前保存了输出。脚本会重新生成样本并单独启动匹配进程，不传答案或比较句。
+用已知字体和布局测试 300 个随机字，**112 个正确且独占第一，183 个正确但并列第一，5 个没排到第一**。这是三款字体在特定打码参数下的合成结果。实际截图还要估计字体、缩放和取色方式。
 
-| 样本 | 正确且唯一第一 | 正确字并列第一 | 正确字未排第一 |
-| --- | ---: | ---: | ---: |
-| 合成短句，10 字 | 2 | 7 | 1 |
-| 随机字串，10 字 | 2 | 8 | 0 |
+[实验方法与逐字体数据](docs/experiments.md) · [命令行参数与 JSON 字段](python/README.md) · [从源码构建和测试](docs/experiments.md#从源码运行)
 
-短句第 5 字的首选仅领先约 0.02 个灰度级，正确字排第二。随机字串末位有 **1,670 个字同分**。只看第一名会漏掉这些差别。在 `batch.py` 输出中用 `runner_up_gap` 看前两名的差距，用 `within_margin` 看指定误差范围内还有多少候选。
+## 相关项目
 
-```powershell
-$py = "$env:LOCALAPPDATA/MosaicLens/venv/Scripts/python.exe"
-& $py python/challenge.py --font C:/Windows/Fonts/msyh.ttc
-& $py python/challenge.py --font C:/Windows/Fonts/msyh.ttc --seed 138
-```
+同类工具包括 [wechat-mosaic-cracker](https://github.com/PASSIONYOUNGZ/wechat-mosaic-cracker)、[pikachu](https://github.com/zhangtianle/pikachu) 和 [wechat-mosaic](https://github.com/enoughnow/wechat-mosaic)。像素镜独立实现，重点是保留同分候选，让人和 AI 都能核对推断。
 
-实验脚本只在 `within_one_gray_level` 中汇总一个灰度级以内的字数。加 `--reveal` 可在计分后看合成答案。给 `--seed` 会把两行都换成从字体支持的基本区抽取的随机字。下表每款字体分别跑了 138、313、951、7021、9347 五个种子，每个种子 20 字。检索时仍用完整扩展字表。
-
-| 本机字体 | 正确且唯一第一 | 正确字并列第一 | 正确字未排第一 |
-| --- | ---: | ---: | ---: |
-| 微软雅黑 | 42 | 58 | 0 |
-| 楷体 | 32 | 66 | 2 |
-| 等线 | 38 | 59 | 3 |
-
-这些数据只描述本次合成实验。字体文件、FreeType 和 JPEG 实现都可能改变结果。已知字体和布局会降低难度，实际截图还要估计这些参数。纯色涂抹、模糊滤镜、缺失像素和不规则遮挡超出当前模型。混排和可变字距应先分段。没有可靠依据时，请保留不确定性。
-
-## 从源码运行
-
-```sh
-node build.mjs
-node --test tests/grid.test.cjs tests/engine.test.cjs
-```
-
-单文件生成在 `dist/mosaic-lens.html`。可选浏览器回归用 `node tests/browser.cjs`，需要可解析的 `playwright-core` 和本机 Edge。Python 的小样本回归、字体校准与布局参数见 [脚本说明](python/README.md)。
-
-## 相关项目与使用范围
-
-同类工具已有 [wechat-mosaic-cracker](https://github.com/PASSIONYOUNGZ/wechat-mosaic-cracker) 和 [pikachu](https://github.com/zhangtianle/pikachu) 等面向 AI 的方案，也可以参考 [wechat-mosaic](https://github.com/enoughnow/wechat-mosaic) 的网页方式。这里独立实现了网页、命令行和技能，侧重可复核的逐格证据与同分报告。未做跨项目准确率排名。
-
-仅处理你有权分析的图片。网页和匹配脚本在本地计算，无需模型密钥。使用第三方 AI 客户端时，另行确认该客户端对附件和工具输出的处理方式。请勿公开原图、分析日志或字形缓存。本项目采用 [MIT 许可证](LICENSE)，不附带字体，字体使用与分发遵循各自授权。
+[MIT 许可证](LICENSE) · [版本与 SHA-256 校验值](https://github.com/huhuowo/mosaic-lens/releases/latest) · 不附带字体，字体使用与分发遵循各自授权。

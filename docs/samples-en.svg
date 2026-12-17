@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1072" height="308" viewBox="0 0 1072 308" role="img" aria-labelledby="title desc">
+  <title id="title">Mosaic Lens · Synthetic blind trial</title>
+  <desc id="desc">Four or six samples per character. Positions 1, 5 and 6 have a single best match. All others have ties.</desc>
+  <rect x="1" y="1" width="1070" height="306" rx="18" fill="#f7faf8" stroke="#d5e1dc" stroke-width="2"/>
+  <path d="M18 0H1054Q1072 0 1072 18V62H0V18Q0 0 18 0" fill="#0b4037"/>
+  <g fill="#9ee6c1">
+    <path d="M26 16h13v13H26zM43 16h6v6h-6zM53 16h6v6h-6zM43 26h6v6h-6zM26 33h13v13H26zM43 36h6v10h-6zM53 26h6v20h-6z"/>
+  </g>
+  <g font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="21" fill="#254b43">
+  <text x="76" y="40" fill="white" font-size="25" font-weight="600">10 characters, 50 samples</text>
+  <text x="1042" y="39" fill="#d3ede3" text-anchor="end">48 px type   ·   20 px grid   ·   27,584 candidates</text>
+  <text x="25" y="145">Samples</text>
+  <text x="25" y="217">Best fit</text>
+  <text x="25" y="276">Best ties</text>
+  <g text-anchor="middle">
+  <g transform="translate(183 0)">
+    <text y="98" font-size="17" font-weight="600" fill="#637872">01</text>
+    <rect x="-36" y="114" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#7f7f7f"/>
+    <rect x="-12" y="114" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#7c7c7c"/>
+    <rect x="12" y="114" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#ffffff"/>
+    <rect x="-36" y="138" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#ffffff"/>
+    <rect x="-12" y="138" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#ffffff"/>
+    <rect x="12" y="138" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#ffffff"/>
+    <rect x="-29" y="184" width="58" height="50" rx="9" fill="#d9f1e8"/>
+    <text y="221" font-size="34" font-weight="600" fill="#075c4e">爷</text>
+    <text y="278" font-size="26" font-weight="600" fill="#086657">1</text>
+  </g>
+  <g transform="translate(274 0)">
+    <text y="98" font-size="17" font-weight="600" fill="#637872">02</text>
+    <rect x="-24" y="114" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#1a1a1a"/>
+    <rect x="0" y="114" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#ffffff"/>
+    <rect x="-24" y="138" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#ffffff"/>
+    <rect x="0" y="138" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#ffffff"/>
+    <rect x="-12" y="197" width="24" height="24" rx="3" fill="none" stroke="#96a8a4" stroke-width="2.5"/>
+    <text y="278" font-size="26" font-weight="600" fill="#465e59">581</text>
+  </g>
+  <g transform="translate(365 0)">
+    <text y="98" font-size="17" font-weight="600" fill="#637872">03</text>
+    <rect x="-36" y="114" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#1a1a1a"/>
+    <rect x="-12" y="114" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#ffffff"/>
+    <rect x="12" y="114" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#ffffff"/>
+    <rect x="-36" y="138" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#d0d0d0"/>
+    <rect x="-12" y="138" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#ffffff"/>
+    <rect x="12" y="138" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#ffffff"/>
+    <rect x="-12" y="197" width="24" height="24" rx="3" fill="none" stroke="#96a8a4" stroke-width="2.5"/>
+    <text y="278" font-size="26" font-weight="600" fill="#465e59">11</text>
+  </g>
+  <g transform="translate(456 0)">
+    <text y="98" font-size="17" font-weight="600" fill="#637872">04</text>
+    <rect x="-24" y="114" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#ffffff"/>
+    <rect x="0" y="114" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#ffffff"/>
+    <rect x="-24" y="138" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#ffffff"/>
+    <rect x="0" y="138" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#1a1a1a"/>
+    <rect x="-12" y="197" width="24" height="24" rx="3" fill="none" stroke="#96a8a4" stroke-width="2.5"/>
+    <text y="278" font-size="26" font-weight="600" fill="#465e59">585</text>
+  </g>
+  <g transform="translate(547 0)">
+    <text y="98" font-size="17" font-weight="600" fill="#637872">05</text>
+    <rect x="-36" y="114" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#c6c6c6"/>
+    <rect x="-12" y="114" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#1a1a1a"/>
+    <rect x="12" y="114" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#ffffff"/>
+    <rect x="-36" y="138" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#1a1a1a"/>
+    <rect x="-12" y="138" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#1a1a1a"/>
+    <rect x="12" y="138" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#ffffff"/>
+    <rect x="-29" y="184" width="58" height="50" rx="9" fill="#d9f1e8"/>
+    <text y="221" font-size="34" font-weight="600" fill="#075c4e">㬼</text>
+    <text y="278" font-size="26" font-weight="600" fill="#086657">1</text>
+  </g>
+  <g transform="translate(638 0)">
+    <text y="98" font-size="17" font-weight="600" fill="#637872">06</text>
+    <rect x="-24" y="114" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#858585"/>
+    <rect x="0" y="114" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#1a1a1a"/>
+    <rect x="-24" y="138" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#1a1a1a"/>
+    <rect x="0" y="138" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#1a1a1a"/>
+    <rect x="-29" y="184" width="58" height="50" rx="9" fill="#d9f1e8"/>
+    <text y="221" font-size="34" font-weight="600" fill="#075c4e">藏</text>
+    <text y="278" font-size="26" font-weight="600" fill="#086657">1</text>
+  </g>
+  <g transform="translate(729 0)">
+    <text y="98" font-size="17" font-weight="600" fill="#637872">07</text>
+    <rect x="-36" y="114" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#ffffff"/>
+    <rect x="-12" y="114" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#1a1a1a"/>
+    <rect x="12" y="114" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#ffffff"/>
+    <rect x="-36" y="138" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#9a9a9a"/>
+    <rect x="-12" y="138" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#ffffff"/>
+    <rect x="12" y="138" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#ffffff"/>
+    <rect x="-12" y="197" width="24" height="24" rx="3" fill="none" stroke="#96a8a4" stroke-width="2.5"/>
+    <text y="278" font-size="26" font-weight="600" fill="#465e59">10</text>
+  </g>
+  <g transform="translate(820 0)">
+    <text y="98" font-size="17" font-weight="600" fill="#637872">08</text>
+    <rect x="-24" y="114" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#ffffff"/>
+    <rect x="0" y="114" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#1a1a1a"/>
+    <rect x="-24" y="138" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#ffffff"/>
+    <rect x="0" y="138" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#ffffff"/>
+    <rect x="-12" y="197" width="24" height="24" rx="3" fill="none" stroke="#96a8a4" stroke-width="2.5"/>
+    <text y="278" font-size="26" font-weight="600" fill="#465e59">607</text>
+  </g>
+  <g transform="translate(911 0)">
+    <text y="98" font-size="17" font-weight="600" fill="#637872">09</text>
+    <rect x="-36" y="114" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#1a1a1a"/>
+    <rect x="-12" y="114" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#1a1a1a"/>
+    <rect x="12" y="114" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#4b4b4b"/>
+    <rect x="-36" y="138" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#1a1a1a"/>
+    <rect x="-12" y="138" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#ffffff"/>
+    <rect x="12" y="138" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#ffffff"/>
+    <rect x="-12" y="197" width="24" height="24" rx="3" fill="none" stroke="#96a8a4" stroke-width="2.5"/>
+    <text y="278" font-size="26" font-weight="600" fill="#465e59">4</text>
+  </g>
+  <g transform="translate(1002 0)">
+    <text y="98" font-size="17" font-weight="600" fill="#637872">10</text>
+    <rect x="-24" y="114" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#1a1a1a"/>
+    <rect x="0" y="114" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#ffffff"/>
+    <rect x="-24" y="138" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#ffffff"/>
+    <rect x="0" y="138" width="24" height="24" stroke="#d6dfdc" stroke-width="0.8" fill="#1a1a1a"/>
+    <rect x="-12" y="197" width="24" height="24" rx="3" fill="none" stroke="#96a8a4" stroke-width="2.5"/>
+    <text y="278" font-size="26" font-weight="600" fill="#465e59">176</text>
+  </g>
+  </g>
+  </g>
+</svg>
