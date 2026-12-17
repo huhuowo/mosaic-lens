@@ -1,0 +1,12 @@
+{
+  "defaults": {
+    "reference": [210, 72],
+    "size": 36, "advance": 45.5,
+    "block": 4, "origin": [2, 1], "offset": [0.5, 1.5],
+    "fg": 20, "bg": 240, "gamma": 1.2
+  },
+  "lines": [
+    {"x": 12.75, "baseline": 49, "count": 4, "row": 2, "rows": 14,
+     "compare": ["春雨吹来", "春风吹来"]}
+  ]
+}
