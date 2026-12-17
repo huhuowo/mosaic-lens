@@ -1,10 +1,50 @@
 # 像素镜 · Mosaic Lens
 
-像素镜是一款可离线使用的**微信截图马赛克文字还原工具**。它用本机字体重画文字，按原图的方格重新打码，找出最接近的候选字。你可以自己比对整句话，也可以让 AI 帮忙。
+**通用的马赛克文字还原 Agent Skill**（遵循标准 `SKILL.md` 规范，兼容 Codex、Claude Code、Antigravity 等支持 Skill 的 AI 助手）。把有权分析的微信截图交给你的 AI 助手，调用 `mosaic-lens` 技能。它会测出方格大小，用本机字体试排候选，把不同读法重新打码，告诉你哪些字看得出来，哪些还得靠语境猜。
 
-[**下载离线网页**](https://github.com/huhuowo/mosaic-lens/releases/latest/download/mosaic-lens.html)　·　[Codex 技能](#让-ai-使用)　·　[Python 命令行](python/README.md)　·　[English](README.en.md)
+[**下载 Skill 压缩包**](https://github.com/huhuowo/mosaic-lens/releases/latest/download/mosaic-lens-skill.zip)　·　[安装与自测](#安装与自测)　·　[查看 SKILL.md](SKILL.md)　·　[English](README.en.md)
 
-**v0.3.0**　支持简繁混排和多字体比对。点一下替代字，就能看「发」「發」「髮」哪一个更符合原图。[简繁实测](#简繁字和字体怎么区分) · [数字与符号](#混排与数据) · [每版更新](CHANGELOG.md)
+> 用 mosaic-lens 技能逐行核对这张截图。先用图里清楚的字校准字体。读不准的地方留 □，把有争议的两种读法重新打码比较，告诉我差在哪几格。
+
+**v0.3.0**　支持简繁混排、大小写字母、数字、空格和标点。可同时比较多款字体。[每版更新](CHANGELOG.md) · [简繁实测](docs/scripts.md)
+
+## 安装与自测
+
+1. 解压技能包，把里面的 `mosaic-lens` 文件夹放进所用 AI 助手的 skills 目录（例如 Codex 的 `~/.codex/skills/` 或 `$CODEX_HOME/skills/`、Claude Code 的 `~/.claude/skills/`，或其它兼容 `SKILL.md` 的 Agent 技能目录）。确认能看到 `mosaic-lens/SKILL.md` 和旁边的 `python/` 文件夹。
+2. 按下方步骤安装依赖，跑一次合成题，确认本机字体可用。
+3. 新开会话，附上原尺寸截图，发送上面的提示词（支持显式触发的客户端也可直接写 `$mosaic-lens` 或 `/mosaic-lens`）。想先看效果，可以[用离线网页做一道盲测](#先试一题)。
+
+<details>
+<summary><strong>安装依赖与自测</strong>　Windows / macOS / Linux</summary>
+
+需要 Python 3.10+ 和本机中文字体。仅自动测网格的 `scan.py` 需要 Node.js 18+。下列命令在解压技能包后执行。
+
+**Windows · PowerShell**
+
+```powershell
+# 进入已解压的技能目录（如 ~/.codex/skills/mosaic-lens 或 ~/.claude/skills/mosaic-lens）
+Set-Location "/path/to/skills/mosaic-lens"
+$venv = "$env:LOCALAPPDATA/MosaicLens/venv"
+python -m venv $venv
+$py = "$venv/Scripts/python.exe"
+& $py -m pip install -r python/requirements.txt
+& $py python/selftest.py --font C:/Windows/Fonts/msyh.ttc
+```
+
+**macOS / Linux**
+
+```sh
+cd /path/to/skills/mosaic-lens
+python3 -m venv "$HOME/.venvs/mosaic-lens"
+. "$HOME/.venvs/mosaic-lens/bin/activate"
+python -m pip install -r python/requirements.txt
+```
+
+在 macOS / Linux 上，把 `python python/selftest.py --font FONT` 中的 `FONT` 换成本机中文字体文件的路径。让助手使用刚创建的虚拟环境。安装正确时，自测会输出两句误差和通过提示。
+
+</details>
+
+识别脚本在本机运行。聊天客户端可能将附件或输出发给服务商。若图片需要留在本机，请用[离线网页](https://github.com/huhuowo/mosaic-lens/releases/latest/download/mosaic-lens.html)或 [Python 脚本](python/README.md)。
 
 ## 这句话里，哪几个字能认出来？
 
@@ -32,6 +72,8 @@
 1. 右上角选 **随机短句**，或选 **随机十字** 去掉语义提示。
 2. 点 **开始比对**。先看能读出几个字，再点 **揭晓原文**，查看原字的排名与同分数。
 3. 点 **换一题** 继续。这两种中文题每次用 3,755 个常用字比对。上图是单独的 Python 实验。
+
+**普通聊天助手**　比对后展开「给 AI 的候选文本」，全选复制。等宽模式给出逐字备选，混排模式给出整句和误差。候选本身也可能透露原文，分享前请检查。让 AI 给出两种读法，再放回网页复算。
 
 ## 简繁字和字体怎么区分？
 
@@ -76,44 +118,6 @@
 > **结果几乎全是 □？** 先检查最右边的网格有没有偏，再核对字数、字号和取色方式。网页支持左上、中心和均值。只有几个字仍然同分时，可能是这些格子确实分不出它们。
 
 图片与字体在本机计算。适合单行方块像素化文字。混排请核对字数、空格和字体，字体替换、连字与缩放都可能改变结果。纯色涂抹、模糊滤镜、人脸和视频不在支持范围内。
-
-## 让 AI 使用
-
-**普通聊天助手**　比对后展开「给 AI 的候选文本」，全选复制。等宽模式给出逐字备选，混排模式给出整句和误差。候选本身也可能透露原文，分享前请检查。让 AI 给出两种读法，再放回网页复算。
-
-**Codex**　[下载技能包](https://github.com/huhuowo/mosaic-lens/releases/latest/download/mosaic-lens-skill.zip)，将里面的 `mosaic-lens` 文件夹解压到 `~/.codex/skills/`。如果自定义了 `CODEX_HOME`，就用该目录下的 `skills/`。装好依赖后，在新会话里试试这句话。
-
-> 用 $mosaic-lens 核对这张截图。先用同图清晰文字校准字体，再逐行给候选。请标出哪些字靠语境猜出来，不能判断的地方用 □。把有争议的两种读法都重新打码比较。
-
-<details>
-<summary><strong>安装依赖与自测</strong>　Windows / macOS / Linux</summary>
-
-需要 Python 3.10+ 和本机中文字体。仅自动测网格的 `scan.py` 需要 Node.js 18+。下列命令在解压技能包后执行。
-
-**Windows · PowerShell**
-
-```powershell
-$root = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { "$HOME/.codex" }
-Set-Location "$root/skills/mosaic-lens"
-$venv = "$env:LOCALAPPDATA/MosaicLens/venv"
-python -m venv $venv
-$py = "$venv/Scripts/python.exe"
-& $py -m pip install -r python/requirements.txt
-& $py python/selftest.py --font C:/Windows/Fonts/msyh.ttc
-```
-
-**macOS / Linux**
-
-```sh
-cd "${CODEX_HOME:-$HOME/.codex}/skills/mosaic-lens"
-python3 -m venv "$HOME/.venvs/mosaic-lens"
-. "$HOME/.venvs/mosaic-lens/bin/activate"
-python -m pip install -r python/requirements.txt
-```
-
-在 macOS / Linux 上，把 `python python/selftest.py --font FONT` 中的 `FONT` 换成本机中文字体文件的路径。让助手使用刚创建的虚拟环境。安装正确时，自测会输出两句误差和通过提示。
-
-</details>
 
 ## 粗格实验
 

@@ -1,10 +1,25 @@
-# Mosaic Lens
+# Mosaic Lens · 像素镜
 
-[中文](README.md) · [Download the offline HTML](https://github.com/huhuowo/mosaic-lens/releases/latest/download/mosaic-lens.html) · [Codex skill](https://github.com/huhuowo/mosaic-lens/releases/latest/download/mosaic-lens-skill.zip) · [Releases and checksums](https://github.com/huhuowo/mosaic-lens/releases/latest)
+**A universal Agent Skill for reading pixelated text in screenshots** (built on the standard `SKILL.md` format; compatible with Codex, Claude Code, Antigravity, and other Skill-enabled AI agents). Attach an image you have permission to analyze and invoke `mosaic-lens`. The agent measures the grid, renders candidates in local fonts, then pixelates competing readings to show which characters the image can distinguish.
 
-Mosaic Lens finds possible readings of **pixelated Chinese text in WeChat screenshots**. It renders characters in a local font, applies the same pixel grid, then checks which candidates explain the observed blocks. The interface is in Chinese.
+[**Download the Skill**](https://github.com/huhuowo/mosaic-lens/releases/latest/download/mosaic-lens-skill.zip) · [Installation](#installation) · [SKILL.md](SKILL.md) · [中文](README.md)
 
-**v0.3.0** adds mixed Simplified and Traditional Chinese, single-character comparisons and multi-font ranking. [Changelog in Chinese](CHANGELOG.md)
+> Use the mosaic-lens skill to check this screenshot line by line. Calibrate the font from visible text. Mark uncertain characters with □, test two competing readings and tell me which blocks differ.
+
+**v0.3.0** supports mixed Simplified and Traditional Chinese, Latin letters, digits, spaces and punctuation across multiple fonts. [Changelog in Chinese](CHANGELOG.md)
+
+## Installation
+
+Extract the archive into your agent's skills directory (for example `~/.codex/skills/`, `$CODEX_HOME/skills/`, `~/.claude/skills/`, or any directory compatible with `SKILL.md`). Check that `mosaic-lens/SKILL.md` and `mosaic-lens/python/` sit side by side. Use Python 3.10+ and a local Chinese font. Automatic grid detection also needs Node.js 18+.
+
+From the skill directory, activate your Python environment and run the synthetic test.
+
+```sh
+python -m pip install -r python/requirements.txt
+python python/selftest.py --font /path/to/chinese-font.ttf
+```
+
+Start a new agent conversation and try the prompt above (in clients with explicit skill syntax, you can also call `$mosaic-lens` or `/mosaic-lens`). The scripts run locally. Chat clients may send attachments or outputs to a provider. For local-only use, try the [offline browser demo](#try-it-locally) or the [Python scripts](python/README.md). The demo interface is in Chinese.
 
 ## How much can you read?
 
@@ -48,21 +63,10 @@ Choose **中英混排** or **数字与符号** to try the new blind trials. For 
 
 An optional pattern such as `####-##-##` supplies both hyphens. Leave it blank to test punctuation. Proportional search keeps a limited set of full lines. Even a zero error can be ambiguous. In a coarse trial, `27.50` and `27,50` matched the same blocks. [Python examples and limitations](python/MIXED.md)
 
-## Codex and Python
+## Python scripts
 
-Extract the [skill archive](https://github.com/huhuowo/mosaic-lens/releases/latest/download/mosaic-lens-skill.zip) into `~/.codex/skills/` or `$CODEX_HOME/skills/` so that `mosaic-lens/SKILL.md` is directly inside the skills directory. Use Python 3.10+ for the matcher. Only grid detection needs Node.js 18+. See [setup commands](README.md#让-ai-使用).
+Use `scan.py` to estimate the grid, `calibrate.py` to fit visible text, `batch.py` to rank fixed-width candidates and `mixed.py` for proportional lines. See the [CLI reference in Chinese](python/README.md) for worked examples.
 
-> Use $mosaic-lens to calibrate the font from visible text in this screenshot. Report ties separately from contextual guesses. Compare two plausible readings against the blocks and use □ where the evidence is inconclusive.
-
-From the skill or repository directory, with your Python environment active, run the synthetic test using a local Chinese font.
-
-```sh
-python -m pip install -r python/requirements.txt
-python python/challenge.py --font /path/to/chinese-font.ttf --reveal
-```
-
-Use `scan.py` to estimate the grid, `calibrate.py` to fit a visible reference line and `batch.py` to rank candidates. See the [CLI reference in Chinese](python/README.md) for parameters and examples. The fixed-width Python matcher samples points. Use `mixed.py` for proportional lines, including block averages.
-
-Only analyze images you have permission to process. Solid redaction, blur, faces and video are outside the scope of this tool. Images are processed locally. Third-party AI clients may send attachments or tool output to their providers.
+Solid redaction, blur, faces and video are outside the scope of this Skill.
 
 Code is under [MIT](LICENSE). Unihan data ships under [Unicode License V3](python/LICENSE-UNICODE.txt). No font files are included.
