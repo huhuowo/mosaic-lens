@@ -5,7 +5,7 @@ const read = name => readFile(new URL(name, here), 'utf8');
 const license = await read('LICENSE');
 const css = await read('style.css');
 let html = (await read('index.html')).replace('<link rel="stylesheet" href="style.css">', () => '<style>\n' + css + '\n</style>');
-for (const name of ['grid.js', 'engine.js', 'ui.js']) {
+for (const name of ['grid.js', 'engine.js', 'mixed.js', 'ui.js']) {
   const code = await read(name);
   if (/<\/script/i.test(code)) throw new Error('Unexpected script end in ' + name);
   html = html.replace('<script src="' + name + '"></script>', () => '<script>\n' + code + '\n</script>');

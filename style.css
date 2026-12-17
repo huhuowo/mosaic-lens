@@ -114,3 +114,19 @@ summary{cursor:pointer;color:var(--green);font-size:13px;display:list-item;width
   .actions button,#demoMode{font-size:13px;padding:8px 5px}
   .actions #open{flex:1.28}
 }
+
+#alphabet{max-width:100%;font-size:13px}
+#layoutHint,#patternBox{margin:7px 0}
+#pattern,#rawLine{width:100%;font:14px/1.5 Consolas,"Microsoft YaHei",monospace}
+#pattern{margin:5px 0}
+#patternBox p{margin-top:5px}
+#advance:disabled{background:#eff2ef;color:#70857c}
+#rawBox{margin-top:12px}
+#rawBox .actions{margin-top:4px}
+#sentences:not(:empty){display:grid;gap:5px;margin:10px 0}
+#sentences button{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:5px;text-align:left;font-weight:500;padding:7px}
+#sentences code,#answer strong,#comparison strong{overflow-wrap:anywhere;white-space:pre-wrap}
+#sentences code{font-size:16px}
+#layoutOptions code{white-space:pre-wrap}
+#demoMode{max-width:110px}
+@media(max-width:400px){#demoMode{width:95px}.actions #open{padding-inline:2px}}

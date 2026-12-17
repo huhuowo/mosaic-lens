@@ -4,6 +4,8 @@
 
 Mosaic Lens finds possible readings of **pixelated Chinese text in WeChat screenshots**. It renders characters in a local font, applies the same pixel grid, then checks which candidates explain the observed blocks. The interface is in Chinese.
 
+**v0.2.0** adds proportional text matching for mixed Chinese, case-sensitive Latin letters, digits, spaces and punctuation. [Changelog in Chinese](CHANGELOG.md)
+
 ## How much can you read?
 
 Each column below represents one character. The top row shows the measured gray levels. A square in the middle row means several candidates shared the lowest error. The last row counts them, including the first match.
@@ -32,6 +34,12 @@ This Python trial used a known font and layout. Across 300 additional random cha
 
 **给 AI 的候选文本** lists all ties and selected close alternatives for a text assistant. Review it before sharing. Even without the screenshot, the list can reveal sensitive text.
 
+## Mixed lines and numbers
+
+Choose **中英混排** or **数字与符号** to try the new blind trials. For your own line, select the mixed, printable ASCII or numeric alphabet. Count every space, including leading and trailing spaces. The page marks spaces with `␣` and keeps a separate copyable string.
+
+An optional pattern such as `####-##-##` supplies both hyphens. Leave it blank to test punctuation. Proportional search keeps a limited set of full lines. Even a zero error can be ambiguous. In a coarse trial, `27.50` and `27,50` matched the same blocks. [Python examples and limitations](python/MIXED.md)
+
 ## Codex and Python
 
 Extract the [skill archive](https://github.com/huhuowo/mosaic-lens/releases/latest/download/mosaic-lens-skill.zip) into `~/.codex/skills/` or `$CODEX_HOME/skills/` so that `mosaic-lens/SKILL.md` is directly inside the skills directory. Use Python 3.10+ for the matcher. Only grid detection needs Node.js 18+. See [setup commands](README.md#让-ai-使用).
@@ -45,7 +53,7 @@ python -m pip install -r python/requirements.txt
 python python/challenge.py --font /path/to/chinese-font.ttf --reveal
 ```
 
-Use `scan.py` to estimate the grid, `calibrate.py` to fit a visible reference line and `batch.py` to rank candidates. See the [CLI reference in Chinese](python/README.md) for parameters and examples. The matcher supports point sampling. Use the browser for block averages.
+Use `scan.py` to estimate the grid, `calibrate.py` to fit a visible reference line and `batch.py` to rank candidates. See the [CLI reference in Chinese](python/README.md) for parameters and examples. The fixed-width Python matcher samples points. Use `mixed.py` for proportional lines, including block averages.
 
 Only analyze images you have permission to process. Solid redaction, blur, faces and video are outside the scope of this tool. Images are processed locally. Third-party AI clients may send attachments or tool output to their providers.
 

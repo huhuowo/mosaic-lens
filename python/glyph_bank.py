@@ -14,12 +14,15 @@ import freetype as ft
 import numpy as np
 
 
-def identity(a, extended):
+def identity(a, letters):
     digest = hashlib.sha256()
     with a.font.open('rb') as source:
         for block in iter(lambda: source.read(1 << 20), b''):
             digest.update(block)
-    spec = [1, ft.version(), a.face_index, a.weight, round(a.size * 64), extended]
+    # Keep the original keys for both Chinese ranges. Named tables can evolve,
+    # so include the ordered glyph repertoire in their fingerprint.
+    repertoire = [a.alphabet, "".join(letters)] if a.alphabet else a.extended
+    spec = [1, ft.version(), a.face_index, a.weight, round(a.size * 64), repertoire]
     digest.update(json.dumps(spec).encode('ascii'))
     return digest.hexdigest()
 
@@ -44,11 +47,11 @@ def raster(face, letters):
 
 def bank(a, face, letters):
     """Never create a cache for a user-supplied alphabet."""
-    if a.cache is None or a.chars is not None or a.charset is not None:
+    if a.cache is None or a.chars is not None or a.charset is not None or a.extra:
         return (*raster(face, letters), 'off')
     folder = a.cache.expanduser()
     folder.mkdir(parents=True, exist_ok=True)
-    key = identity(a, a.extended)
+    key = identity(a, letters)
     path = folder / (key + '.npz')
     if path.exists():
         try:

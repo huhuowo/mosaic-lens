@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 
 import freetype as ft
-from mosaic_lens import arguments, run
+from mosaic_lens import alphabet_arguments, arguments, run
 
 SCALARS = {"size", "weight", "face_index", "block", "row", "rows", "x", "baseline",
            "advance", "count", "margin", "fg", "bg", "gamma", "radius"}
@@ -36,9 +36,7 @@ def main():
     parser.add_argument("--font", action="append", type=Path, required=True)
     parser.add_argument("--cache", type=Path)
     parser.add_argument("--top", type=int, default=6)
-    group = parser.add_mutually_exclusive_group()
-    group.add_argument("--extended", action="store_true")
-    group.add_argument("--charset", type=Path)
+    alphabet_arguments(parser)
     parser.add_argument("--evidence", action="store_true")
     parser.add_argument("--ties", action="store_true")
     a = parser.parse_args()
@@ -59,6 +57,10 @@ def main():
             common += ["--cache", str(a.cache.resolve())]
         if a.charset:
             common += ["--charset", str(a.charset.resolve())]
+        if a.alphabet:
+            common += ["--alphabet", a.alphabet]
+        if a.extra:
+            common.append("--extra=" + a.extra)
         common += ["--"+key for key in ["extended", "evidence", "ties"] if getattr(a,key)]
         # Validate every row before starting any computation.
         tasks = []

@@ -1,5 +1,7 @@
 # 本地脚本
 
+**按字宽选工具**　数字、大小写、空格与汉字混排，先看 [mixed.py 与格式提示](MIXED.md)。下文的 `batch.py` 和 `mosaic_lens.py` 适用于等宽字位，取单点。可选 `--alphabet mixed`、`--alphabet ascii` 或 `--alphabet numeric`，用 `--extra` 补字符。加 `--alphabets` 运行 `selftest.py` 可验证这三套字表。
+
 用 Python 3.10+，在仓库根目录执行。仅 `scan.py` 需要 Node.js 18+。安装依赖后，所有计算都在本地完成。字体来自本机，以下示例使用 Windows 的微软雅黑和楷体，可换为本地中文字体。
 
 ```powershell

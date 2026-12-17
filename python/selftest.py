@@ -2,7 +2,10 @@
 """合成自测。仅使用用户提供的本地中文字体。"""
 
 import argparse
+import json
 import math
+import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -10,6 +13,7 @@ import freetype as ft
 import numpy as np
 from PIL import Image
 
+from alphabets import ASCII, COMMON, MIXED, NUMERIC
 from mosaic_lens import arguments, match, open_face
 
 TEXT = "春风吹来"
@@ -17,14 +21,16 @@ ALT = "春雨吹来"
 CHARS = "春风吹来雨花开山水"
 
 
-def synthetic(a):
+def synthetic(a, text=TEXT):
     # 独立画出整行，再遍历原图的每个格子复制像素，最后非等比放大。
     face = open_face(argparse.Namespace(**vars(a), size=36))
     canvas = np.full((72, 210), 240, dtype=np.uint8)
-    for i, ch in enumerate(TEXT):
+    for i, ch in enumerate(text):
         face.load_char(ch, ft.FT_LOAD_NO_HINTING | ft.FT_LOAD_RENDER)
         g = face.glyph
         b = g.bitmap
+        if not b.width or not b.rows:
+            continue
         pixels = np.array(b.buffer).reshape(b.rows, b.pitch)[:, :b.width]
         left = math.floor(12.75 + i * 45.5) + g.bitmap_left
         top = 49 - g.bitmap_top
@@ -79,6 +85,58 @@ def check(a, image, charset):
             raise AssertionError(extra)
     print(f"通过。合成原句 {TEXT} RMSE {first['rmse']:.4f}，对照句 {ALT} RMSE {second['rmse']:.4f}。")
     print("已核对逐字结果、整句排序、缺字排除、同分计数、越界、跨格和非法输入。")
+    if a.alphabets:
+        check_alphabets(a, image.parent, params)
+
+
+def check_alphabets(a, folder, params):
+    """Build each named cache from one CLI and reuse it from the other."""
+    assert len(COMMON) == len(set(COMMON)) == 3755
+    assert ASCII == "".join(chr(i) for i in range(32, 127))
+    assert len(MIXED) == len(set(MIXED)) == 3876
+    assert len(NUMERIC) == len(set(NUMERIC)) == 31
+    image = folder / "fixed.png"
+    cache = folder / "cache"
+    common = ["--cache", str(cache), "--ties", "--top", "5"]
+    here = Path(__file__).parent
+    single = [sys.executable, "-B", str(here / "mosaic_lens.py"), str(image), *params[1:],
+              "--json", "--compact", *common]
+    batch = [sys.executable, "-B", str(here / "batch.py"), str(image), "-", "--font", str(a.font), *common]
+    layout = json.loads((here / "example.json").read_text(encoding="utf-8"))
+    layout["defaults"]["face_index"] = a.face_index
+    if a.weight is not None:
+        layout["defaults"]["weight"] = a.weight
+
+    def run_batch(text, *options):
+        layout["lines"][0]["compare"] = [text]
+        data = json.dumps(layout).encode("ascii")
+        output = subprocess.check_output(batch + list(options), input=data)
+        return json.loads(output)["fonts"][0]
+
+    for name, text in [("mixed", "中A0，"), ("ascii", " A0 "), ("numeric", " 07 ")]:
+        synthetic(a, text).save(image)
+        options = ["--alphabet", name]
+        first = json.loads(subprocess.check_output(single + options + ["--compare", text]))
+        second = run_batch(text, *options)
+        assert first.pop("cache") == "built" and second.pop("cache") == "hit"
+        for output in (first, second):
+            del output["seconds"]
+        assert first == second
+        assert first["sentences"][0]["text"] == text and first["sentences"][0]["rmse"] < 0.5
+        assert all(ch in pos["peers"] for ch, pos in zip(text, first["positions"]))
+
+    synthetic(a, " A0 ").save(image)
+    custom = run_batch(" A0 ", "--alphabet", "numeric", "--extra=-AA ")
+    assert custom["cache"] == "off" and custom["candidates"] + custom["missing_count"] == len(NUMERIC) + 1
+    assert "A" in custom["positions"][1]["peers"]
+    synthetic(a, "    ").save(image)
+    spaces = folder / "spaces.txt"
+    spaces.write_text(" \n ", encoding="utf-8")
+    blank = run_batch("    ", "--charset", str(spaces))
+    assert blank["cache"] == "off" and blank["low_contrast"]
+    assert all(p["peers"] == " " and p["runner_up_gap"] is None for p in blank["positions"])
+    assert len(list(cache.glob("*.npz"))) == 3
+    print("通过。混合、ASCII、数字等宽字位，首尾空格、前导零、补充字符、空字形及两种命令行的缓存隔离。")
 
 
 def main():
@@ -87,6 +145,7 @@ def main():
     p.add_argument("--weight", type=float)
     p.add_argument("--face-index", type=int, default=0)
     p.add_argument("--save-demo", type=Path, help="额外保存合成 PNG 到新文件")
+    p.add_argument("--alphabets", action="store_true", help="另测三种等宽字表，需字体支持中英文、数字和标点")
     a = p.parse_args()
     demo = synthetic(a)
     with tempfile.TemporaryDirectory() as tmp:

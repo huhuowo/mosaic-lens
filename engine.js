@@ -3,6 +3,14 @@
 (() => {
   const range = (start, count) => Array.from({length: count}, (_, i) => String.fromCodePoint(start+i));
   function alphabet(kind, extra = '') {
+    const printable = range(32,95);
+    if (['mixed','ascii','numeric'].includes(kind)) {
+      const base=kind==='mixed'?[...alphabet('common'),...printable,...'，。！？、；：‘’“”（）【】《》…—·￥％＋－／～']:
+        kind==='numeric'?[...'0123456789 .,+-/:()%#=$<>*，。：￥％']:printable;
+      const set=[...new Set([...base,...extra.replace(/[\r\n\t]/g,'')])];
+      if(set.length>8192) throw Error('混排字表过大，请减少补充字符。');
+      return set;
+    }
     let letters = [];
     if (kind === 'common') {
       // GB 2312 level one, in the order supplied by the device's text codec.

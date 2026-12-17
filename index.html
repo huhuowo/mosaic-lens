@@ -14,11 +14,13 @@
 </div></header>
 <main>
   <div class="intro">
-    <div><h2 id="pageTitle">粗格盲测</h2><p id="introText">在图片上拖选一行等宽文字，核对网格与字位，再比较候选字。</p></div>
+    <div><h2 id="pageTitle">粗格盲测</h2><p id="introText">在图片上拖选一行文字，核对网格与字位，再比较候选字。</p></div>
     <div class="actions">
       <select id="demoMode" aria-label="盲测模式" autocomplete="off">
         <option value="phrase">随机短句</option>
         <option value="ten">随机十字</option>
+        <option value="mixed">中英混排</option>
+        <option value="numeric">数字与符号</option>
       </select>
       <button id="demo">换一题</button>
       <button class="primary" id="open">＋ 导入图片</button>
@@ -48,16 +50,21 @@
         <div class="line"><span><b class="swatch green"></b>色块边界　<b class="swatch gold"></b>字位与基线</span><button id="detect" class="link">重新检测网格</button></div>
       </section>
       <section id="review">
-        <div class="head"><h3><i>03</i> 逐字核对</h3><span class="muted">灰度误差越小越接近</span></div>
+        <div class="head"><h3><i>03</i> <span id="reviewTitle">逐字核对</span></h3><span class="muted">灰度误差越小越接近</span></div>
         <p id="status" role="status" aria-live="polite">加载示例中…</p>
         <div id="scores" class="flow"></div>
         <div id="slots" class="flow"></div>
+        <div id="sentences"></div>
+        <div id="rawBox" hidden>
+          <label for="rawLine">当前候选 · 保留原始空格</label>
+          <div class="actions"><input id="rawLine" readonly autocomplete="off" spellcheck="false"><button id="selectLine">全选</button></div>
+        </div>
         <button id="reveal" hidden>揭晓原文</button>
         <div id="answer" aria-live="polite"></div>
         <div id="letters"></div>
         <details id="brief" hidden>
           <summary>给 AI 的候选文本</summary>
-          <p>含当前字体的候选字，可能透露原文。请先检查内容，再决定是否分享。</p>
+          <p>含当前字体的候选结果，可能透露原文。请先检查内容，再决定是否分享。</p>
           <textarea id="report" aria-label="候选文本" readonly rows="6" spellcheck="false"></textarea>
           <button id="selectReport">全选文本</button>
         </details>
@@ -75,7 +82,7 @@
         <div class="head"><h3><i>02</i> 调整参数</h3><span class="muted">单位 · 像素</span></div>
         <div id="settings">
           <div class="fields">
-            <label>字数<input type="number" id="count" min="1" max="48" step="1"></label>
+            <label>字符数<input type="number" id="count" min="1" max="48" step="1"></label>
             <label>字号<input type="number" id="size" min="8" max="160"></label>
             <label>字距<input type="number" id="advance" min="5" max="192" step="any"></label>
             <label>左边距<input type="number" id="x" step="any"></label>
@@ -91,18 +98,35 @@
             <label>取色模式<select id="mode"><option value="mean">均值</option><option value="center">中心</option><option value="corner">左上</option></select></label>
           </div>
           <p>偏移以选区左上角为原点。灰度 0 为黑，255 为白。字距指相邻字起点的距离。</p>
-          <div class="head split"><strong>本机字体</strong><button class="link" id="import">＋ 添加字体</button></div>
-          <input type="file" id="fontFile" accept=".ttf,.otf,.woff,.woff2" multiple hidden>
-          <div id="fonts" class="flow"></div>
-          <p>可多选。浏览器可能用其他字形补缺，准确检查缺字请用 Python 版。</p>
           <div class="head split"><label for="alphabet"><strong>检索字表</strong></label>
             <select id="alphabet">
               <option value="common">常用汉字 · 3,755</option>
+              <option value="mixed">混排 · 汉字、字母与符号</option>
+              <option value="numeric">数字与符号</option>
+              <option value="ascii">字母数字与标点 · 95</option>
               <option value="basic">基本汉字 · 20,992</option>
               <option value="extended">含扩展 A · 27,584</option>
               <option value="custom">自定义字表</option>
             </select>
           </div>
+          <div id="layoutOptions" hidden>
+            <label><input type="checkbox" id="fixed"> 使用等宽字距</label>
+            <p id="layoutHint"></p>
+            <div id="patternBox">
+              <label for="pattern">格式提示（可选）</label>
+              <input id="pattern" autocomplete="off" spellcheck="false" placeholder="留空自由识别">
+              <details>
+                <summary>如何填写格式</summary>
+                <p>每个位置填一个符号。# 数字，A 大写字母，a 小写字母，@ 任意字母，汉 汉字，? 任意字符。其他字符含空格按原样指定。加反斜杠可转义，例如 &#92;A 指定字母 A。</p>
+                <p>示例 <code>汉汉 Aa-##.##</code>。指定字符不计作独立识别。</p>
+              </details>
+            </div>
+          </div>
+          <div class="head split"><strong>本机字体</strong><button class="link" id="import">＋ 添加字体</button></div>
+          <input type="file" id="fontFile" accept=".ttf,.otf,.woff,.woff2" multiple hidden>
+          <div id="fonts" class="flow"></div>
+          <p>可多选。浏览器可能用其他字形补缺，准确检查缺字请用 Python 版。</p>
+
           <label id="extraLabel" for="extra" class="muted">补充字符（可选）</label>
           <input id="extra" type="text" autocomplete="off" spellcheck="false" maxlength="64000" placeholder="例如数字、标点或生僻字">
         </div>
@@ -116,6 +140,7 @@
 </main>
 <script src="grid.js"></script>
 <script src="engine.js"></script>
+<script src="mixed.js"></script>
 <script src="ui.js"></script>
 </body>
 </html>

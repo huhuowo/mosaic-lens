@@ -89,7 +89,9 @@ const { resolve } = require('node:path');
     await page.evaluate(()=>window.restoreRandom());
     const assertFresh=async()=>{
       assert.equal(await el('lines').inputValue(),'');
-      for(const id of ['slots','scores','answer','comparison','letters'])
+      assert.equal(await el('rawLine').inputValue(),'');
+      assert.equal(await el('pattern').inputValue(),'');
+      for(const id of ['slots','scores','answer','comparison','letters','sentences'])
         assert.equal(await el(id).textContent(),'');
       assert.ok(!await el('reveal').isVisible());
       assert.ok(!await el('brief').isVisible());
@@ -113,6 +115,74 @@ const { resolve } = require('node:path');
     const randomTen = await el('lines').inputValue();
     assert.equal([...randomTen].length,10);
     assert.notEqual(randomTen,expected);
+    await el('demoMode').selectOption('phrase');await assertFresh();
+    const sentencesReady=async()=>{
+      await page.waitForFunction(()=>document.querySelector('#sentences button') || document.getElementById('notice').textContent,null,{timeout:60000});
+      assert.equal(await el('notice').innerText(),'');
+    };
+    await page.evaluate(()=>{
+      window.dataScans=[];
+      const rank=MosaicMixed.rank;
+      MosaicMixed.rank=(font,p,img,progress,signal)=>{
+        window.dataScans.push([p.alphabet,p.pattern,font.name]);
+        return rank(font,p,img,progress,signal);
+      };
+    });
+    for(const kind of ['mixed','numeric']){
+      await el('demoMode').selectOption(kind);await assertFresh();
+      assert.equal(await el('alphabet').inputValue(),kind);
+      assert.ok(await el('advance').isDisabled());
+      await el('begin').click();await sentencesReady();
+      assert.equal(await el('lines').inputValue(),'');
+      assert.equal(await el('answer').textContent(),'');
+      const raw=await el('rawLine').inputValue();
+      const report=await el('report').inputValue();
+      assert.equal(await page.locator('#sentences code').first().textContent(), raw.replaceAll(' ','␣'));
+      assert.ok(report.includes(JSON.stringify(raw)));
+      assert.match(report,/未提供格式提示/);
+      await el('selectLine').click();
+      assert.ok(await el('rawLine').evaluate(t=>t.selectionEnd-t.selectionStart===t.value.length));
+      await el('reveal').click();
+      const actual=await el('lines').inputValue();
+      assert.match(actual,kind==='mixed'?/^[一-龥]{2} [A-Z][0-9][./-][a-z][0-9]$/:/^[0-9],[0-9]{3}[.][0-9]{2}$/);
+      assert.equal(await el('report').inputValue(),report);
+      assert.equal(await page.locator('#answer strong').textContent(),actual);
+      assert.equal(await page.locator('#comparison canvas').count(),3);
+      console.log(kind,{raw,actual},await el('answer').innerText());
+      if(kind==='mixed') assert.ok((await el('answer').innerText()).includes('␣'));
+      else assert.equal(raw,actual);
+      const alternate=actual.slice(0,-1)+(actual.endsWith('1')?'2':'1');
+      await el('lines').fill(actual+'\n'+alternate+'\n'+'W'.repeat(actual.length));
+      await el('compare').click();
+      assert.equal(await page.locator('#comparison canvas').count(),6);
+      assert.match(await el('comparison').innerText(),/第 3 句/);
+      await page.locator('#sentences button').first().click();
+      assert.equal(await el('lines').inputValue(),raw);
+      for(const width of [320,768,1280]) {
+        await page.setViewportSize({width,height:800});
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+      }
+    }
+    assert.deepEqual(await page.evaluate(()=>dataScans.map(x=>x.slice(0,2))),[['mixed',''],['numeric','']]);
+    await el('pattern').fill('#,###.##');
+    await el('rank').click();await sentencesReady();
+    assert.match(await el('report').inputValue(),/不计作独立识别/);
+    await el('reveal').click();assert.match(await el('answer').innerText(),/不统计盲测命中/);
+    for(const mode of ['center','corner','mean']) {
+      await el('mode').selectOption(mode);
+      await el('rank').click();await sentencesReady();
+      await el('fill').click();
+      assert.equal(await page.locator('#comparison canvas').count(),3);
+    }
+    await el('alphabet').selectOption('ascii');
+    assert.equal(await el('pattern').inputValue(),'');
+    await el('rank').click();await sentencesReady();
+    assert.ok(await el('advance').isDisabled());
+    await el('fixed').check();
+    assert.ok(await el('advance').isEnabled());
+    assert.ok(await el('pattern').isHidden());
+    await el('rank').click();await ready();
+    assert.equal(await page.locator('#slots button').count(),8);
     await el('demoMode').selectOption('phrase');await assertFresh();
     const png = await page.evaluate(()=>{
       const canvas=document.createElement('canvas');
@@ -164,6 +234,8 @@ const { resolve } = require('node:path');
       await el('fontFile').setInputFiles(process.env.MOSAIC_TEST_FONT);
       await page.waitForFunction(n=>document.querySelectorAll('#fonts input').length>n,count);
       await el('rank').click();await ready();
+      await el('alphabet').selectOption('mixed');
+      assert.ok(await page.locator('#fonts input').last().isChecked());
     }
     for(const width of [320,360,768,980,1280]){
       await page.setViewportSize({width,height:800});

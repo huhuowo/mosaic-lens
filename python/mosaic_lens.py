@@ -2,17 +2,29 @@
 """按固定网格比较自有单行截图与本机字体。可选缓存仅存本地字体的字形。"""
 
 import argparse
+import copy
 import json
 import math
-import copy
 import time
-
-from glyph_bank import bank, project, raster
 from pathlib import Path
 
 import freetype as ft
 import numpy as np
 from PIL import Image
+
+from alphabets import ALPHABETS, alphabet
+from glyph_bank import bank, project, raster
+
+
+def alphabet_arguments(parser, *, inline=False):
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--extended", action="store_true", help="基本区加扩展 A 区 U+3400–U+4DBF")
+    group.add_argument("--alphabet", choices=ALPHABETS,
+                       help="等宽字位字表，可选中英混合、可打印 ASCII 或数字符号。默认 U+4E00–U+9FFF")
+    group.add_argument("--charset", type=Path, help="UTF-8 字表文件，忽略换行")
+    if inline:
+        group.add_argument("--chars", help="直接给出候选字符")
+    parser.add_argument("--extra", default="", help="补充候选字符，保留空格，使用时停用字形缓存")
 
 
 def arguments():
@@ -37,10 +49,7 @@ def arguments():
     p.add_argument("--bg", type=int, default=255, help="背景灰度")
     p.add_argument("--gamma", type=float, default=1.0, help="字形覆盖率的指数")
     p.add_argument("--radius", type=int, default=1, help="实图测量半径，1 代表中心 3×3 像素")
-    group = p.add_mutually_exclusive_group()
-    group.add_argument("--extended", action="store_true", help="基本区加扩展 A 区 U+3400–U+4DBF")
-    group.add_argument("--chars", help="直接给出候选字符，默认 U+4E00–U+9FFF")
-    group.add_argument("--charset", type=Path, help="UTF-8 字表文件，忽略换行")
+    alphabet_arguments(p, inline=True)
     p.add_argument("--compare", action="append", default=[], metavar="句子", help="比较整句，可重复")
     p.add_argument("--top", type=int, default=5, help="每字显示的前 N 个候选")
     p.add_argument("--json", action="store_true", help="输出机器可读的 JSON")
@@ -132,13 +141,15 @@ def match(a):
         xs, ys, gray, lengths = observations(a, image)
     face = open_face(a)
     chars = a.chars
-    if a.charset is not None:
+    if a.alphabet is not None:
+        chars = alphabet(a.alphabet)
+    elif a.charset is not None:
         chars = a.charset.read_text(encoding="utf-8-sig").replace("\n", "")
-    if chars is None:
+    elif chars is None:
         chars = "".join(map(chr, range(0x4E00, 0xA000)))
         if a.extended:
             chars += "".join(map(chr, range(0x3400, 0x4DC0)))
-    chars = "".join(dict.fromkeys(chars))
+    chars = "".join(dict.fromkeys(chars + a.extra))
     if not chars:
         raise ValueError("字表为空")
     if len(chars)>100000:

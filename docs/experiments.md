@@ -66,7 +66,7 @@ foreach ($font in 'msyh.ttc', 'simkai.ttf', 'Deng.ttf') {
 
 同一汉字换了字体、字号或网格起点，留下的采样值就会变。Python 可以用 `--cache` 保存指定字体和字号的字形，下一张图只需按新的字位和网格取样。缓存不含截图，请勿分发本机字体缓存。
 
-默认检索 20,992 个基本汉字码位，`--extended` 加入扩展 A 区，共 27,584 个码位。程序会跳过本机字体缺少的字。自定义字表用 `--charset`。浏览器可能自动用其他字体补缺，需要精确核对覆盖率时请用 Python。网页支持区域均值，Python 目前只模拟单点取样。
+默认检索 20,992 个基本汉字码位，`--extended` 加入扩展 A 区，共 27,584 个码位。程序会跳过本机字体缺少的字。自定义字表用 `--charset`。浏览器可能自动用其他字体补缺，需要精确核对覆盖率时请用 Python。Python 等宽模式取单点，网页和 [mixed.py](../python/MIXED.md) 也支持区域均值。
 
 ## 从源码运行
 
@@ -74,7 +74,7 @@ foreach ($font in 'msyh.ttc', 'simkai.ttf', 'Deng.ttf') {
 
 ```sh
 node build.mjs
-node --test tests/grid.test.cjs tests/engine.test.cjs
+node --test tests/grid.test.cjs tests/engine.test.cjs tests/mixed.test.cjs
 ```
 
-单文件输出到 `dist/mosaic-lens.html`。可选的 `node tests/browser.cjs` 使用本机 Edge 和 `playwright-core` 核对离线盲测、图片导入和网络请求。Python 自测与字体校准见[脚本说明](../python/README.md)。
+单文件输出到 `dist/mosaic-lens.html`。可选的 `node tests/browser.cjs` 使用本机 Edge 和 `playwright-core` 核对离线盲测、图片导入和网络请求。`node tests/mixed-browser.cjs` 用 Windows Edge、微软雅黑、Arial 和 Consolas 直接绘制整行，再独立打码。Python 自测与字体校准见[脚本说明](../python/README.md)。
