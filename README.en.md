@@ -36,6 +36,10 @@ Each column below represents one character. The top row shows the measured gray 
 - The fifth character 星 came second, just 0.021 gray levels behind 㬼 in root mean square error.
 - Replacing 流星 (shooting star) with 水星 (Mercury) or 行星 (planet) produced exactly the same 50 simulated values. Context can suggest a reading, but the image cannot settle this choice.
 
+![Same character 爷 shifted by half a block: 6 samples drop to 4, expanding from 1 top match to 581 ties](docs/demo-shift-en.gif)
+
+![流星 / 水星 / 行星 yield the exact same 50 blocks on the original grid and only separate when the grid shifts by +1 pixel](docs/demo-collision-en.gif)
+
 This Python trial used a known font and layout. Across 300 additional random characters in three fonts, the correct character ranked first alone 112 times, tied for first 183 times and missed first place 5 times. See the [reproduction notes in Chinese](docs/experiments.md).
 
 </details>
