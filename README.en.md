@@ -2,11 +2,21 @@
 
 **A universal Agent Skill for reading pixelated text in screenshots** (built on the standard `SKILL.md` format; compatible with Codex, Claude Code, Antigravity, and other Skill-enabled AI agents). Attach an image you have permission to analyze and invoke `mosaic-lens`. The agent measures the grid, renders candidates in local fonts, then pixelates competing readings to show which characters the image can distinguish.
 
-[**Download the Skill**](https://github.com/huhuowo/mosaic-lens/releases/latest/download/mosaic-lens-skill.zip) · [Installation](#installation) · [SKILL.md](SKILL.md) · [中文](README.md)
+[**Download the Skill**](https://github.com/huhuowo/mosaic-lens/releases/latest/download/mosaic-lens-skill.zip) · [**Try Offline Demo**](#try-it-locally) · [Installation](#installation) · [SKILL.md](SKILL.md) · [中文](README.md)
+
+![3-step workflow demo of Mosaic Lens on a real 20 px synthetic line: measure the grid, match 20,992 local-font characters to lock □ 议 改 到 □ □, then re-pixelate competing readings — ruling out 四点 with red diff blocks while honestly flagging 三点 and 五点 as an exact tie](docs/demo-hero-en.gif)
 
 > Use the mosaic-lens skill to check this screenshot line by line. Calibrate the font from visible text. Mark uncertain characters with □, test two competing readings and tell me which blocks differ.
 
 **v0.3.0** supports mixed Simplified and Traditional Chinese, Latin letters, digits, spaces and punctuation across multiple fonts. [Changelog in Chinese](CHANGELOG.md)
+
+## How it works
+
+Instead of guessing from blurry pixels, Mosaic Lens runs a deterministic **Measure → Match → Re-pixelate** loop (shown above on `会议改到三点`):
+
+1. **Measure & calibrate**: Fit the mosaic block pitch and grid origin, then calibrate local font, size and advance against clear text in the same image.
+2. **Forward-match in local fonts**: Render candidates on the exact grid. Lock unique matches (`议 / 改 / 到`) and explicitly mark ties with **□** instead of fabricating certainty.
+3. **Re-pixelate competing readings**: Pixelate each proposed sentence side-by-side against the blocks — highlight mismatches in red to eliminate wrong guesses (`四点`, RMSE 59.1), while keeping genuine ties (`三点` vs `五点`, both RMSE 0.18) open for context.
 
 ## Installation
 
@@ -36,13 +46,23 @@ Each column below represents one character. The top row shows the measured gray 
 - The fifth character 星 came second, just 0.021 gray levels behind 㬼 in root mean square error.
 - Replacing 流星 (shooting star) with 水星 (Mercury) or 行星 (planet) produced exactly the same 50 simulated values. Context can suggest a reading, but the image cannot settle this choice.
 
-![Same character 爷 shifted by half a block: 6 samples drop to 4, expanding from 1 top match to 581 ties](docs/demo-shift-en.gif)
-
-![流星 / 水星 / 行星 yield the exact same 50 blocks on the original grid and only separate when the grid shifts by +1 pixel](docs/demo-collision-en.gif)
-
 This Python trial used a known font and layout. Across 300 additional random characters in three fonts, the correct character ranked first alone 112 times, tied for first 183 times and missed first place 5 times. See the [reproduction notes in Chinese](docs/experiments.md).
 
 </details>
+
+## Why some characters lock in and others never can
+
+These two real-data animations (`msyh.ttc`, 48 px, 20 px blocks) illustrate the exact boundary between what pixels prove and what requires context:
+
+**1. Half-block phase offset (1 unique match → 581 ties for the exact same character)**  
+Because `50 px` advance is not a multiple of `20 px` blocks, even slots shift by half a block (`+10 px`). Sliding the grid right pushes the 3rd sample column outside the glyph, collapsing `爷` from 6 samples to 4 and expanding into a 581-character equivalence cloud.
+
+![Same character 爷 shifted by half a block: 6 samples drop to 4, expanding from 1 top match to 581 ties](docs/demo-shift-en.gif)
+
+**2. Zero-error collision (identical 50 blocks until a +1 px shift)**  
+On the original grid (`x = 16, 36`), `流星`, `水星` and `行星` yield the exact same 50 simulated blocks (full-line RMSE `0.1306`). Shifting the grid by just `+1 source px` separates them immediately (`流 255→33`, `水 255→244`, `行` unchanged) — but a saved screenshot offers no second observation.
+
+![流星 / 水星 / 行星 yield the exact same 50 blocks on the original grid and only separate when the grid shifts by +1 pixel](docs/demo-collision-en.gif)
 
 ## Try it locally
 
